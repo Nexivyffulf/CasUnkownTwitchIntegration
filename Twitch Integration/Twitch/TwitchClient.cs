@@ -20,19 +20,20 @@ public class TwitchClient : IDisposable
 	public static bool RunningState = Application.runInBackground;
 	public bool Connected = false;
 	public readonly TwitchAPI Api;
-	public readonly string ChannelId;
+	private readonly string ChannelId;
 	private readonly EventSubWebsocketClient eventSub;
 	private bool disposed;
 
 	public class Redemption(string userName, string title)
 	{
-		public readonly string Username = userName;
-		public readonly string Title = title;
+		public string Username = userName;
+		public string Title = title;
 	}
 	public ConcurrentQueue<Redemption> RedemptionQueue = [];
-	public static Dictionary<string, string> Redemptions;
+	private static Dictionary<string, string> Redemptions;
 	private Dictionary<string, string> RedeemTitleIds;
-	private string LyingTitle = "Spawn Thornback Elder";  //For the fake elder spawn
+	private string SpawnElderTitle = "Spawn Thornback Elder";  //Fake titles
+	private string StrokifyTitle = "Give Stroke";
 
 	public TwitchClient(TwitchAPI api, EventSubWebsocketClient eventSub, string channelId)  //here
 	{
@@ -52,7 +53,7 @@ public class TwitchClient : IDisposable
 	private async Task OnConnected(object sender, WebsocketConnectedArgs e)
 	{
 		Connected = true;
-		CreateRedeems();
+		await CreateRedeems();
 
 		await Api.Helix.EventSub.CreateEventSubSubscriptionAsync(
 			"channel.channel_points_custom_reward_redemption.add", "1",
@@ -83,18 +84,16 @@ public class TwitchClient : IDisposable
 			if (RedemptionQueue.TryDequeue(out Redemption redemption)) //Seperate so it doesn't remove
 			{
 				Plugin.Logger.LogInfo("Trying redemption...");
-				if (!PlayerCamera.main)
-				{
-					Plugin.Logger.LogInfo("Skipping Redemption.");
-					return;
-				}
-				try
+				if (PlayerCamera.main)
 				{
 					bool fulfilled = false;
 					string[] redeem = redemption.Title[0] == ':' ? redemption.Title.Substring(1).ToLower().Split(' ') : Redemptions[redemption.Title.ToLower()].Split(' ');
 					switch (Integrations.integrations.Redeems.IndexOf(redeem[0]))
 					{
+						case -1:
+							break;
 						case 0:
+							fulfilled = Integrations.integrations.Amputate(redeem.Length == 2);
 							break;
 						case 1:
 							fulfilled = Integrations.integrations.BrainDamage();
@@ -104,46 +103,68 @@ public class TwitchClient : IDisposable
 								fulfilled = Integrations.integrations.Command(string.Join(" ", redeem.Skip(1)));
 							break;
 						case 3:
-							fulfilled = Integrations.integrations.DrainBatteries();
+							fulfilled = Integrations.integrations.Disfigure();
 							break;
 						case 4:
+							fulfilled = Integrations.integrations.DrainBatteries();
+							break;
+						case 5:
+							fulfilled = Integrations.integrations.Earthquake();
+							break;
+						case 6:
 							if (redeem.Length == 3)
 								fulfilled = Integrations.integrations.Feed(Convert.ToInt32(redeem[1]), Convert.ToInt32(redeem[2]));
 							break;
-						case 5:
+						case 7:
 							if (redeem.Length == 2)
 								if (redeem[1] == "random")
 									fulfilled = Integrations.integrations.GiveRandomItem(redeem.Length < 3 ? "uwu" : redeem[2]);
 								else
 									fulfilled = Integrations.integrations.GiveItem(redeem[1]);
 							break;
-						case 6:
+						case 8:
+							fulfilled = Integrations.integrations.Heal();
+							break;
+						case 9:
 							fulfilled = Integrations.integrations.Light(redeem[1]);
 							break;
-						case 7:
+						case 10:
 							if (redeem.Length == 4)
 								fulfilled = Integrations.integrations.Opiate(Convert.ToInt32(redeem[1]), Convert.ToInt32(redeem[2]), Convert.ToInt32(redeem[3]));
 							break;
-						case 8:
+						case 11:
 							if (redeem.Length == 1)
 								fulfilled = Integrations.integrations.PlayMusic();
 							else
 								fulfilled = Integrations.integrations.PlayMusic(redeem[1]);
 							break;
-						case 9:
+						case 12:
 							fulfilled = Integrations.integrations.RandomiseLiquids(string.Concat(redeem.Skip(1)));
 							break;
-						case 10:
-							fulfilled = Integrations.integrations.Spawnelder(redeem.Length >= 2);
+						case 13:
+							fulfilled = Integrations.integrations.SpawnElder(redeem.Length == 2);
 							break;
-						case 11:
+						case 14:
+							if(redeem.Length > 1)
+								fulfilled = Integrations.integrations.SpawnEnemy([.. redeem.Skip(1)]);
+							break;
+						case 15:
+							fulfilled = Integrations.integrations.Strokify(redeem.Length == 2);
+							break;
+						case 16:
 							fulfilled = Integrations.integrations.Swaphands();
 							break;
-						case 12:
+						case 17:
+							fulfilled = Integrations.integrations.SwapKeyBinds(redeem.Length == 2);
+							break;
+						case 18:
 							fulfilled = Integrations.integrations.Teleport();
 							break;
-						case 13:
+						case 19:
 							fulfilled = Integrations.integrations.Trip();
+							break;
+						case 20:
+							fulfilled = Integrations.integrations.Unchipped();
 							break;
 						default:
 							fulfilled = Integrations.integrations.CustomRedeem(redeem);   //For other mods if they so wish, you need to be on redeems to get here
@@ -153,20 +174,19 @@ public class TwitchClient : IDisposable
 					{
 						Plugin.Logger.LogInfo($"Redeem \"{redemption.Title}\" from {redemption.Username} fullfilled!");
 						if (redeem[0] == "spawnelder" && redeem[1] == "fake")
-							TILogToConsole($"{redemption.Username} has redeemed {LyingTitle}!");
-						else
-							TILogToConsole($"{redemption.Username} has redeemed {redemption.Title}!");
+							redemption.Title = SpawnElderTitle;
+						else if (redeem[0] == "spawnelder" && redeem[1] == "fake")
+							redemption.Title = StrokifyTitle;
+						TILogToConsole($"{redemption.Username} has redeemed {redemption.Title}!");
 					}
 					else
 						Plugin.Logger.LogError($"Incorrect prompt \"{redemption.Title}\".");
 				}
-				catch (Exception e)
-				{
-					Plugin.Logger.LogError("Exception: " + e.Message);
-				}
+				else
+					Plugin.Logger.LogInfo("Skipping Redemption.");
 			}
 	}
-	public async void CreateRedeems()
+	public async Task CreateRedeems()
 	{
 		try
 		{
@@ -174,7 +194,7 @@ public class TwitchClient : IDisposable
 			StreamReader sr = new(Plugin.Redeemspath.Value);
 
 			string line = sr.ReadLine();    //This will just be the cool title
-			string[] tpcdr;
+			string[] tpcdhr;
 			Redemptions = [];
 			CreateCustomRewardsRequest requestnew;
 			UpdateCustomRewardRequest requestupdate;
@@ -186,31 +206,34 @@ public class TwitchClient : IDisposable
 			line = sr.ReadLine();   //First redeem
 			while (line != null)
 			{
-				tpcdr = line.Split(':');
+				tpcdhr = line.Split(':');
 				if (Plugin.AutomaticRedeemHandling.Value && Connected)
 				{
-					if (tpcdr[4] == "spawnelder")
-						LyingTitle = tpcdr[0];  //Save name of real spawnelder
-					if (RedeemTitleIds.ContainsKey(tpcdr[0]))   //If they already exist, just enable
+					if (tpcdhr[5] == "spawnelder")
+						SpawnElderTitle = tpcdhr[0];  //Save name of real spawnelder
+					if (tpcdhr[5] == "strokify")
+						StrokifyTitle = tpcdhr[0];  //Save name of real strokify
+					if (RedeemTitleIds.ContainsKey(tpcdhr[0]))   //If they already exist, just enable
 					{
 						requestupdate = new() { IsEnabled = true };
-						await Api.Helix.ChannelPoints.UpdateCustomRewardAsync(ChannelId, RedeemTitleIds[tpcdr[0]], requestupdate);
+						await Api.Helix.ChannelPoints.UpdateCustomRewardAsync(ChannelId, RedeemTitleIds[tpcdhr[0]], requestupdate);
 					}
 					else
 					{
 						requestnew = new()
 						{
-							Title = tpcdr[0],
-							Prompt = tpcdr[1],
-							Cost = Convert.ToInt32(tpcdr[2]),
-							IsGlobalCooldownEnabled = Convert.ToInt32(tpcdr[3]) > 0,
-							GlobalCooldownSeconds = Convert.ToInt32(tpcdr[3]) > 0 ? Convert.ToInt32(tpcdr[3]) : null,
+							Title = tpcdhr[0],
+							Prompt = tpcdhr[1],
+							Cost = Convert.ToInt32(tpcdhr[2]),
+							IsGlobalCooldownEnabled = Convert.ToInt32(tpcdhr[3]) > 0,
+							GlobalCooldownSeconds = Convert.ToInt32(tpcdhr[3]) > 0 ? Convert.ToInt32(tpcdhr[3]) : null,
+							BackgroundColor = tpcdhr[4],
 							IsEnabled = true
 						};
 						await Api.Helix.ChannelPoints.CreateCustomRewardsAsync(ChannelId, requestnew);
 					}
 				}
-				Redemptions.Add(tpcdr[0].ToLower(), tpcdr[4]);
+				Redemptions.Add(tpcdhr[0].ToLower(), tpcdhr[5]);
 				line = sr.ReadLine();
 			}
 			sr.Close();
@@ -221,7 +244,7 @@ public class TwitchClient : IDisposable
 			Plugin.Logger.LogError("Exception: " + e.Message);
 		}
 	}
-	public async void KILLRedeems()
+	public async Task KILLRedeems()
 	{
 		if (Connected && Plugin.AutomaticRedeemHandling.Value)
 		{

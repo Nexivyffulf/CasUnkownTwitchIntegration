@@ -1,29 +1,34 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using UnityEngine;
 using Unity.VisualScripting;
+using UnityEngine.Rendering.Universal;
 
 namespace TwitchIntegration;
 
-public class Integrations : MonoBehaviour
+public class Integrations
 {
-	public static Integrations integrations = new();
+	public static Integrations integrations;
+	private Body Expie => PlayerCamera.main.body;   //For readablility
 	public bool GiveItem(string item)
 	{
-		GameObject gameObject = Utils.Create(item, PlayerCamera.main.body.transform.position, 0f);
-		if (!gameObject)
+		if (Resources.Load(item) == null)
 		{
 			Plugin.Logger.LogError("Could not find item!");
 			return false;
 		}
-		for (int i = 0; i < 5; i++)
-			if (PlayerCamera.main.body.slots[i].canPickUp)
-			{
-				PlayerCamera.main.body.PickUpItem(gameObject.GetComponent<Item>(), i, true);
-				break;
-			}
+		GameObject gameObject = Utils.Create(item, Expie.transform.position, 0f);
+		Expie.StartCoroutine(MagicLight(Expie.transform.position, Color.white, 2f));
+		if (gameObject.GetComponent<Item>().Stats.wearable == true)
+			Expie.WearWearable(gameObject.GetComponent<Item>());
+		else
+			for (int i = 0; i < Expie.slots.Length; i++)
+				if (Expie.slots[i].canPickUp && !Expie.HoldingItem(i) && !(i == 2 && gameObject.GetComponent<Item>().Stats.HasTag("noautopickup")) && (!gameObject.GetComponent<Item>().Stats.onlyHoldInHands || Expie.slots[i].isHand))
+				{
+					Expie.PickUpItem(gameObject.GetComponent<Item>(), i, true);
+					break;
+				}
 		return true;
 	}
 	readonly public List<string> RandomItemRedeems =
@@ -52,26 +57,26 @@ public class Integrations : MonoBehaviour
 		switch (Random.Range(0, 15))
 		{
 			case 0:
-				PlayerCamera.main.body.talker.Talk(Locale.GetCharacter("hitbycreature"));
-				PlayerCamera.main.body.eyeScareTime = 5f;
+				Expie.talker.Talk(Locale.GetCharacter("hitbycreature"));
+				Expie.eyeScareTime = 5f;
 				PlayerCamera.main.threatMusicTime = 8f;
-				Sound.Play("spiderbite", transform.position);
-				PlayerCamera.main.body.venomFake += 20f;
-				PlayerCamera.main.body.limbs.Where(x => !x.dismembered && !x.prostheticInfo.hasProsthetic).ToList().PickRandom().pain += 35f;
-				PlayerCamera.main.body.adrenaline += 40f;
+				Sound.Play("spiderbite", Expie.transform.position);
+				Expie.venomFake += 20f;
+				Expie.limbs.Where(x => !x.dismembered && !x.prostheticInfo.hasProsthetic).ToList().PickRandom().pain += 35f;
+				Expie.adrenaline += 40f;
 				PlayerCamera.main.SetTimeScale(PlayerCamera.SpeedType.Normal, switchSound: false);
 				break;
 			case 1:
 				PlayerCamera.main.radialOpen = !PlayerCamera.main.radialOpen;
 				break;
 			case 2:
-				PlayerCamera.main.body.UseItemInHand();
+				Expie.UseItemInHand();
 				break;
 			case 3:
-				PlayerCamera.main.body.Jump();
+				Expie.Jump();
 				break;
 			case 4:
-				PlayerCamera.main.body.attackCooldown = 15f;
+				Expie.attackCooldown = 15f;
 				PlayerCamera.main.lastAttackCool = 15f;
 				break;
 			case 5:
@@ -81,53 +86,48 @@ public class Integrations : MonoBehaviour
 				PlayerCamera.main.OpenCraftScreen();
 				break;
 			case 7:
-				Sound.Play("sonarcharge", transform.position, twoDimensional: true, pitchShift: false);
-				PlayerCamera.main.WarnSoundCannon((Vector2)transform.position + Random.insideUnitCircle * 64f);
+				Sound.Play("sonarcharge", Expie.transform.position, twoDimensional: true, pitchShift: false);
+				PlayerCamera.main.WarnSoundCannon((Vector2)Expie.transform.position + Random.insideUnitCircle * 64f);
 				break;
 			case 8:
-				Sound.Play("turretsee", transform.position, twoDimensional: true, pitchShift: false);
-				PlayerCamera.main.body.talker.Talk("..!");
+				Sound.Play("turretsee", Expie.transform.position, twoDimensional: true, pitchShift: false);
+				Expie.talker.Talk("..!");
 				break;
 			case 9:
-				Sound.Play("mine", transform.position);
+				Sound.Play("mine", Expie.transform.position);
 				break;
 			case 10:
-				StartCoroutine("BrainControlReverse");
+				Expie.StartCoroutine(Expie.BrainControlReverse());
 				break;
 			case 11:
-				StartCoroutine("BrainQuake");
+				Expie.StartCoroutine(Expie.BrainQuake());
 				break;
 			case 12:
-				PlayerCamera.main.body.vomiter.Vomit();
+				Expie.vomiter.Vomit();
 				break;
 			case 13:
 				if (Random.value < 0.75f)
 				{
-					PlayerCamera.main.body.DropItem(0);
+					Expie.DropItem(0);
 				}
 				if (Random.value < 0.75f)
 				{
-					PlayerCamera.main.body.DropItem(1);
+					Expie.DropItem(1);
 				}
 				if (Random.value < 0.75f)
 				{
-					PlayerCamera.main.body.DropItem(2);
+					Expie.DropItem(2);
 				}
-				PlayerCamera.main.body.talker.Talk("..?");
+				Expie.talker.Talk("..?");
 				break;
 			case 14:
-				StartCoroutine(BrainDamageRagdoll());
+				Expie.StartCoroutine(BrainDamageRagdoll());
 				break;
 			case 15:
-				PlayerCamera.main.StartCoroutine("FlashBrain");
+				Expie.StartCoroutine(PlayerCamera.main.FlashBrain());
 				break;
 		}
 		return true;
-	}
-	public bool CustomRedeem(string[] redeem)   //To make one: postfix and read redeem, if it is yours and it worked, only then change the return
-	{
-		Plugin.Logger.LogInfo($"Passing redeem: {string.Join(" ", redeem[0])}");
-		return false;
 	}
 	private IEnumerator BrainDamageRagdoll()
 	{
@@ -135,15 +135,20 @@ public class Integrations : MonoBehaviour
 		while (timer < 5f)
 		{
 			timer += Time.deltaTime;
-			PlayerCamera.main.body.brainShakeIntensity = timer * 0.05f;
+			Expie.brainShakeIntensity = timer * 0.05f;
 			yield return null;
 		}
-		PlayerCamera.main.body.brainShakeIntensity = 0f;
-		PlayerCamera.main.body.Ragdoll();
+		Expie.brainShakeIntensity = 0f;
+		Expie.Ragdoll();
+	}
+	public bool CustomRedeem(string[] redeem)   //To make one: postfix and read redeem, if it is yours and it worked, only then change the return
+	{
+		Plugin.Logger.LogInfo($"Passing redeem: {string.Join(" ", redeem[0])}");
+		return false;
 	}
 	public bool DrainBatteries()
 	{
-		foreach (Item item in PlayerCamera.main.body.GetAllItemsThorough())
+		foreach (Item item in Expie.GetAllItemsThorough())
 		{
 			if ((bool)item.battery)
 			{
@@ -154,7 +159,7 @@ public class Integrations : MonoBehaviour
 				item.condition -= 0.33f;
 			}
 		}
-		Sound.Play("crystalemp", PlayerCamera.main.body.transform.position, twoDimensional: true, pitchShift: false);
+		Sound.Play("crystalemp", Expie.transform.position, twoDimensional: true, pitchShift: false);
 		PlayerCamera.main.shaker.Shake();
 		return true;
 	}
@@ -162,7 +167,7 @@ public class Integrations : MonoBehaviour
 	{
 		for (int i = 0; i < 1000; i++)
 		{
-			Vector2 vector = (Vector2)PlayerCamera.main.body.transform.position + Random.insideUnitCircle * 64f;
+			Vector2 vector = (Vector2)Expie.transform.position + Random.insideUnitCircle * 64f;
 			if (vector.x < 0L - WorldGeneration.world.halfWidth + 10f)
 				vector.x = 0L - WorldGeneration.world.halfWidth + 10f;
 			if (vector.x > WorldGeneration.world.halfWidth - 10f)
@@ -173,12 +178,12 @@ public class Integrations : MonoBehaviour
 				if ((bool)raycastHit2D)
 				{
 					Sound.Play("observerlaugh", Vector2.zero, twoDimensional: true, pitchShift: false, null, 1f, 1f, noReverb: true, ignoreMixer: true);
-					PlayerCamera.main.StartCoroutine("FlashBrief");
-					PlayerCamera.main.body.consciousness = 100f;
-					PlayerCamera.main.body.shock = 0f;
-					PlayerCamera.main.body.rb.velocity = Vector2.zero;
-					PlayerCamera.main.body.Stand();
-					PlayerCamera.main.body.transform.position = raycastHit2D.point + Vector2.up * 3f;
+					Expie.StartCoroutine(PlayerCamera.main.FlashBrief());
+					Expie.consciousness = 100f;
+					Expie.shock = 0f;
+					Expie.rb.velocity = Vector2.zero;
+					Expie.Stand();
+					Expie.transform.position = raycastHit2D.point + Vector2.up * 3f;
 					break;
 				}
 			}
@@ -187,32 +192,32 @@ public class Integrations : MonoBehaviour
 	}
 	public bool Trip()
 	{
-		PlayerCamera.main.body.Ragdoll();
+		Expie.Ragdoll();
+		Sound.Play("plantslip", Expie.transform.position, volume: 2f);
 		return true;
 	}
-	public bool Spawnelder(bool fake)
+	public bool SpawnElder(bool fake)
 	{
 		if (fake)
-			Rattle();
+			Expie.StartCoroutine(Rattle());
 		else
-			Instantiate(Resources.Load("thornbackelder"), (Vector2)PlayerCamera.main.body.transform.position + Random.insideUnitCircle.normalized * 100f, Quaternion.identity);
+			Object.Instantiate(Resources.Load("thornbackelder"), (Vector2)Expie.transform.position + Random.insideUnitCircle.normalized * 100f, Quaternion.identity);
 		return true;
 	}
-
-	public async void Rattle()
+	private IEnumerator Rattle() //For Spawnelder
 	{
+		WaitForSeconds wait = new(0.5f);
 		for (int i = 0; i < 20; i++)
 		{
-			PlayerCamera.main.body.adrenaline = 100f;
-			PlayerCamera.main.body.horrifiedLevel = 50f;
-			if (PlayerCamera.main.body.sleeping)
+			Expie.adrenaline = 100f;
+			Expie.horrifiedLevel = 50f;
+			if (Expie.sleeping)
 			{
-				PlayerCamera.main.body.WakeUp();
-				PlayerCamera.main.body.energy = Mathf.Max(PlayerCamera.main.body.energy, 10f);
+				Expie.WakeUp();
+				Expie.energy = Mathf.Max(Expie.energy, 10f);
 			}
-			await Task.Delay(500);
+			yield return wait;
 		}
-
 	}
 	public bool Command(string command)
 	{
@@ -256,23 +261,24 @@ public class Integrations : MonoBehaviour
 			if (qualities)
 				Liquids.Registry[ids[i]].qualities = liquids[i].qualities;
 		}
+		Sound.Play("sonarouchblocked", Expie.transform.position);
 		return true;
 	}
 	public bool Swaphands()
 	{
-		PlayerCamera.main.body.handSlot = (PlayerCamera.main.body.handSlot == 0) ? 1 : 0;
-		PlayerCamera.main.handSwapImage.sprite = PlayerCamera.main.handSwapSprites[PlayerCamera.main.body.handSlot];
+		Expie.handSlot = (Expie.handSlot == 0) ? 1 : 0;
+		PlayerCamera.main.handSwapImage.sprite = PlayerCamera.main.handSwapSprites[Expie.handSlot];
 		return true;
 	}
 	public bool Opiate(int opiate, int tolerance, int antagonist)
 	{
-		PlayerCamera.main.body.GetOrAddComponent<Painkillers>().opiateAmount += opiate;
-		PlayerCamera.main.body.GetOrAddComponent<Painkillers>().opiateTolerance += tolerance;
-		PlayerCamera.main.body.GetOrAddComponent<Painkillers>().antagonistAmount += antagonist;
+		Expie.GetOrAddComponent<Painkillers>().opiateAmount += opiate;
+		Expie.GetOrAddComponent<Painkillers>().opiateTolerance += tolerance;
+		Expie.GetOrAddComponent<Painkillers>().antagonistAmount += antagonist;
 		return true;
 	}
-	public List<AudioClip> clips = [.. Resources.LoadAll<AudioClip>("Sounds/music")];   //Might as wel get them out of the way here
-	public bool PlayMusic()
+	public List<AudioClip> clips = [.. Resources.LoadAll<AudioClip>("Sounds/music")];   //Might as well get them out of the way here
+	public bool PlayMusic() //Overide pair
 	{
 		MusicManager.main.PlaySong(clips[Random.Range(0, clips.Count - 1)]);
 		return true;
@@ -288,8 +294,9 @@ public class Integrations : MonoBehaviour
 	}
 	public bool Feed(int hunger, int thirst)
 	{
-		PlayerCamera.main.body.hunger += hunger;
-		PlayerCamera.main.body.thirst += thirst;
+		Expie.hunger += hunger;
+		Expie.thirst += thirst;
+		Sound.Play("drink", Expie.transform.position);
 		return true;
 	}
 	readonly public List<string> lightlevels = ["none", "enough", "bright"];
@@ -300,21 +307,202 @@ public class Integrations : MonoBehaviour
 		WorldGeneration.runSettings["ambientlight"] = lightlevels.IndexOf(setting);
 		return true;
 	}
+	public bool Unchipped()
+	{
+		WorldGeneration.world.SetUnchipped(!WorldGeneration.unchipped);
+		return true;
+	}
+	public string[] GroundedEnemies = ["guard", "grabberplant", "grabbershroom"];
+	public bool SpawnEnemy(string[] enemies)
+	{
+		string enemy = enemies[Random.Range(0, enemies.Length - 1)];
+		if (Resources.Load(enemy) == null)
+			return false;
+		for (int i = 0; i < 1000; i++)
+		{
+			Vector2 vector = (Vector2)Expie.transform.position + Random.insideUnitCircle.normalized * Random.Range(10f, 50f);
+			if (vector.x < 0L - WorldGeneration.world.halfWidth + 10f)
+				vector.x = 0L - WorldGeneration.world.halfWidth + 10f;
+			if (vector.x > WorldGeneration.world.halfWidth - 10f)
+				vector.x = WorldGeneration.world.halfWidth - 10f;
+			if (!Physics2D.OverlapPoint(vector, LayerMask.GetMask("Ground")))
+			{
+				if (!GroundedEnemies.Contains(enemy))
+				{
+					float radius = enemy == "thornbackelder" ? 30f : 5f;
+					Expie.StartCoroutine(MagicLight(vector, Color.white, radius));
+					Object.Instantiate(Resources.Load(enemy), vector, Quaternion.identity);
+					break;
+				}
+				RaycastHit2D raycastHit2D = Physics2D.Raycast(vector, Vector2.down, 999f, LayerMask.GetMask("Ground"));
+				if ((bool)raycastHit2D)
+				{
+					vector = raycastHit2D.point + Vector2.up * (enemy == "guard" ? 3f : 0f);
+					float radius = enemy == "guard" ? 10f : 5f;
+					Expie.StartCoroutine(MagicLight(vector, Color.white, radius));
+					Object.Instantiate(Resources.Load(enemy), vector, Quaternion.identity);
+					break;
+				}
+			}
+		}
+		return true;
+	}
+	public bool Earthquake()    //The duality of these two redeems complexity
+	{
+		WorldGeneration.world.earthquakeDelay = 0f;
+		return true;
+	}
+	public bool Strokify(bool fake)
+	{
+		if (fake)
+			Expie.StartCoroutine(Balbutire());
+		else
+			Expie.strokeAmount += 0.1f;
+		return true;
+	}
+	public bool Stutter = false;
+	private IEnumerator Balbutire()
+	{
+		Stutter = true;
+		yield return new WaitForSeconds(300f);   //5 minutes
+		Stutter = false;
+	}
+	public static Dictionary<string, KeyCode> originalKeyBinds = [];
+	public static List<string> keyBindnames = [];
+	public static int primarykeycluster;
+	public bool SwapKeyBinds(bool primary)
+	{
+		int firstkey = Random.Range(0, keyBindnames.Count - (primary ? 8 : 1));
+		if (primarykeycluster <= firstkey && primary)
+			firstkey += 7;
+		int secondkey = Random.Range(0, keyBindnames.Count - (primary ? 9 : 2));
+		if (primarykeycluster <= secondkey && primary)
+			secondkey += 7;
+		if (firstkey <= secondkey)
+			secondkey++;
+		if (originalKeyBinds.ContainsKey(keyBindnames[firstkey]))
+			originalKeyBinds.Add(keyBindnames[firstkey], KeyBinds.GetBind(keyBindnames[firstkey]));
+		if (originalKeyBinds.ContainsKey(keyBindnames[secondkey]))
+			originalKeyBinds.Add(keyBindnames[secondkey], KeyBinds.GetBind(keyBindnames[secondkey]));
+		KeyCode tempKeyCode = KeyBinds.GetBind(keyBindnames[firstkey]);
+		KeyBinds.CacheBind(new SettingKeybind { name = keyBindnames[firstkey], value = KeyBinds.GetBind(keyBindnames[secondkey]), apply = delegate { }, category = Setting.SettingCategory.Input });
+		KeyBinds.CacheBind(new SettingKeybind { name = keyBindnames[secondkey], value = tempKeyCode, apply = delegate { }, category = Setting.SettingCategory.Input });
+		return true;
+	}
+	public bool Amputate(bool soup)
+	{
+		Expie.StartCoroutine(Amputatorinnator(soup));
+		return true;
+	}
+	public IEnumerator Amputatorinnator(bool soup)
+	{
+		List<int> targets = [];
+		if (Expie.limbs[5].dismembered)
+			targets.Add(5);
+		if (Expie.limbs[8].dismembered)
+			targets.Add(8);
+		if (Expie.limbs[11].dismembered)
+			targets.Add(11);
+		if (Expie.limbs[14].dismembered)
+			targets.Add(14);
+		if (targets.Count == 0)
+			targets.AddRange([5, 8, 11, 14]);
+		int lottery = targets[Random.Range(0, targets.Count)];
+		while (Expie.limbs[lottery].dismembered)   //I really hope I am not punished for this
+			lottery--;
+		Expie.talker.Talk(Locale.GetCharacter("pain"), Expie.limbs[lottery], force: false, resetTalkTimer: true);
+		Sound.Play("turretcount", Expie.transform.position, pitchShift: false, ignoreMixer: true, pitch: .5f, volume: .5f);
+		yield return new WaitForSeconds(4f);
+
+		if (Expie.limbs[lottery].prostheticInfo.hasProsthetic)
+			Expie.StartCoroutine(MagicLight(Expie.limbs[lottery].transform.position, Color.white));
+		else
+		{
+			Expie.StartCoroutine(MagicLight(Expie.limbs[lottery].transform.position, Color.yellow));
+			if (soup)
+				Utils.Create("soup", Expie.limbs[lottery].transform.position, 0f);
+		}
+		Expie.limbs[lottery].Dismember();
+	}
+	public bool Disfigure()
+	{
+		Sound.Play("observerlaugh", Vector2.zero, twoDimensional: true, pitchShift: false, null, 1f, 1f, noReverb: true, ignoreMixer: true);
+		if (Expie.disfigured || Expie.eyeGone && Random.Range(0, 2) == 0)
+			Expie.RemoveEye();
+		else if (Random.Range(0, 3) < 1)
+			Expie.RemoveEye();
+		else
+			Expie.Disfigure();
+		Expie.DoGoreSound();
+		return true;
+	}
+	public bool Heal()
+	{
+		Expie.talker.Talk(Locale.GetCharacter("magicheal"));
+		Expie.brainHealth = Mathf.Lerp(Expie.brainHealth, 100f, 0.1f);
+		Limb[] limbs = Expie.limbs;
+		foreach (Limb obj in limbs)
+		{
+			obj.bleedAmount -= 10f;
+			obj.muscleHealth += 25f;
+			obj.skinHealth += 25f;
+			obj.infectionAmount -= 40f;
+			obj.pain = 0f;
+		}
+		Expie.happiness += 2f;
+		Expie.internalBleeding *= 0.5f;
+		Expie.septicShock *= 0.5f;
+		Expie.sicknessAmount *= 0.66f;
+		Expie.strokeAmount *= 0.1f;
+		Expie.temperature = 37f;
+		Expie.thirst = Mathf.Lerp(Expie.thirst, 125f, 0.25f);
+		Expie.hunger = Mathf.Lerp(Expie.hunger, 125f, 0.25f);
+		Expie.radiationSickness *= 0.75f;
+		Expie.fibrillationProgress = 0f;
+		Expie.bloodVolume = Mathf.Lerp(Expie.bloodVolume, 100f, 0.1f);
+		Sound.Play("crystalheal", Expie.transform.position, volume: 0.5f);
+		return true;
+	}
 	public List<string> Redeems =
 	[
-		"NOTREAL",	//Caps so it will never legitamitely be chosen
+		"amputate",
 		"braindamage",
 		"command",
+		"disfigure",
 		"drainbatteries",
+		"earthquake",
 		"feed",
 		"give",
+		"heal",
 		"light",
 		"opiate",
 		"playmusic",
 		"randomiseliquids",
 		"spawnelder",
+		"spawnenemy",
+		"strokify",
 		"swaphands",
+		"swapKeybinds",
 		"teleport",
-		"trip"
+		"trip",
+		"unchipped"
 	];
+	public IEnumerator MagicLight(Vector2 pos, Color color, float radius = 5f)
+	{
+		GameObject magicLight = new();
+		magicLight.transform.position = pos;
+		Light2D light = magicLight.AddComponent<Light2D>();
+		light.pointLightOuterRadius = radius * .5f;
+		light.pointLightOuterRadius = radius;
+		light.color = color;
+		light.intensity = 15;
+		WaitForSeconds wait = new(.05f);
+		while (light.intensity > 0f)
+		{
+			yield return wait;
+			light.intensity = light.intensity * .8f - .5f;
+		}
+		light.intensity = 0f;
+		Object.Destroy(magicLight);    //DIE RAAAHHHHH
+	}
 }

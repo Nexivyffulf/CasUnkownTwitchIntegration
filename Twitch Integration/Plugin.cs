@@ -18,7 +18,7 @@ public class Plugin : BaseUnityPlugin
 {
 	public const string GUID = "Nexivyffulf.TwitchIntegration";
 	public const string MODNAME = "TwitchIntegration";
-	public const string VERSION = "0.2.2";
+	public const string VERSION = "0.3.0";
 	internal static new ManualLogSource Logger;
 	private readonly Harmony _harmony = new(GUID);
 	public static ConfigEntry<bool> AutomaticRedeemHandling;
@@ -28,14 +28,15 @@ public class Plugin : BaseUnityPlugin
 	public static ConfigEntry<string> OAuthToken;
 
 	public static Plugin Instance { get; private set; } = null;
-	public static bool leftconnected = false;   //Certainly a way
-
 	private TwitchClient Client;
 	private OAuthLogin _login;
+	public static bool leftconnected = false;   //Certainly a way
+	private static bool tryingToQuit = false;
 	public void Awake()
 	{
 		Logger = base.Logger;
 		Instance = this;
+		Integrations.integrations = new();
 
 		AutomaticRedeemHandling = Config.Bind("Settings",
 			"Automatically Handle Redeems:",
@@ -91,15 +92,8 @@ public class Plugin : BaseUnityPlugin
 
 		Application.wantsToQuit += OnWantsToQuit;
 
-		try
-		{
 		_harmony.PatchAll();
 		Logger.LogInfo($"Plugin {MODNAME} is loaded!");
-		}
-		catch(Exception e)
-		{
-			Logger.LogError(e.Message);
-		}
 	}
 	private IEnumerator LoadAllMusic()
 	{
@@ -142,8 +136,6 @@ public class Plugin : BaseUnityPlugin
 
 			   if ((Settings.settings.Find(s => s.name == "stay_logged_in") as SettingBool).value)
 				   OAuthToken.Value = client.Api.Settings.AccessToken;
-
-			   Integrations.integrations = new();
 		   };
 			_login.Failure += () =>
 			{
@@ -161,17 +153,42 @@ public class Plugin : BaseUnityPlugin
 		Client.RedemptionQueue.Enqueue(new TwitchClient.Redemption("You", ':' + test));
 		return $"Testing Redeem: {test}";
 	}
+	public void Revert()
+	{
+		Logger.LogInfo("Reverting permanent redeem effects...");
+		foreach (KeyValuePair<string, KeyCode> bind in Integrations.originalKeyBinds)
+			KeyBinds.CacheBind(new SettingKeybind { name = bind.Key, value = bind.Value, apply = delegate { }, category = Setting.SettingCategory.Input });
+		Integrations.originalKeyBinds = [];
+		Integrations.integrations.Stutter = false;
+		Liquids.Registry = Integrations.originalliquids;
+		Logger.LogInfo("Reverted!");
+	}
+	public async void Refresh()
+	{
+		if (!Client.Connected)
+			Logger.LogError("Can't refresh redeens if not connected.");
+		await Client.KILLRedeems();
+		await Client.CreateRedeems();
+	}
 	private bool OnWantsToQuit()
 	{
 		Logger.LogInfo("Cleaning up.");
+		tryingToQuit = true;
+		if (Client.Connected)
+        {
+            Application.wantsToQuit -= OnWantsToQuit;
+            return true;
+        }
 		Disconnect();
-		return true;
+		return false;
 	}
-	public void Disconnect()
+	public async void Disconnect()
 	{
 		if (AutomaticRedeemHandling.Value && Client.Connected)
-			Client.KILLRedeems();   //RAAAHHH
+			await Client.KILLRedeems();   //RAAAHHH
 		Client = null;
+		if(tryingToQuit == true)
+			Application.Quit();
 	}
 	public void Update()    //Go my updates
 	{
@@ -223,6 +240,18 @@ class Settings_DefaultSettings_Patcher
 	}
 }
 
+[HarmonyPatch(typeof(Settings), nameof(Settings.LoadSettings))]
+class Settings_LoadSettings_Patcher
+{
+	static void Postfix()   //To catch any mod keybinds as well
+	{
+		Integrations.keyBindnames = [];
+		foreach (Setting setting in Settings.settings)
+			if (setting is SettingKeybind)
+				Integrations.keyBindnames.Add(setting.name);
+	}
+}
+
 [HarmonyPatch(typeof(Locale), nameof(Locale.LoadLanguage))]
 class Locale_LoadLanguage_Patcher
 {
@@ -249,22 +278,36 @@ class ConsoleScript_RegisterAllCommands_Patcher
 	{
 		Plugin.Logger.LogInfo("Adding console commands.");
 
-		ConsoleScript.Commands.Add(new Command("TI_TestRedeem", "Test a redeem via command", delegate (string[] args)
+		ConsoleScript.Commands.Add(new Command("TI_TestRedeem", "Test a redeem via command.", delegate (string[] args)
 		{
 			Plugin.Logger.LogInfo(Plugin.Instance.TestingHook(string.Join(" ", args.Skip(1))));
-		}, null, ("redeem syntax", "braindamage, command, drainbatteries, give, randomiseliquids, spawnelder, teleport, trip")));
-
+		}, null, ("redeem", "redeem syntax")));
+		ConsoleScript.Commands.Add(new Command("TI_ResetRedeems", "Clear out permanent effects.", delegate (string[] args)
+		{
+			Plugin.Instance.Revert();
+		}, null));
+		ConsoleScript.Commands.Add(new Command("TI_RefreshRedeems", "Update the redeems on Twitch", delegate (string[] args)
+		{
+			Plugin.Instance.Refresh();
+		}, null));
 	}
 }
 
 [HarmonyPatch(typeof(PreRunScript), nameof(PreRunScript.StartRun))]
 [HarmonyPatch(typeof(PreRunScript), nameof(PreRunScript.StartTutorial))]
-class PreRunScript_Startthing_Patcher //Fix these so thay are normal again
+class PreRunScript_Startthing_Patcher	//Clean up redeems
 {
 	static void Prefix()
 	{
-		Plugin.Logger.LogInfo("Reverting permanent redeem effects...");
-		Liquids.Registry = Integrations.originalliquids;
-		Plugin.Logger.LogInfo("Reverted!");
+		Plugin.Instance.Revert();
+	}
+}
+
+[HarmonyPatch(typeof(Talker), nameof(Talker.brainDamaged), MethodType.Getter)]
+class Talker_brainDamaged_Patcher
+{
+	static void Postfix(ref bool __result)
+	{
+		__result = __result || Integrations.integrations.Stutter;
 	}
 }

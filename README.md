@@ -24,9 +24,21 @@ It is recommended to look below and set up your own redeems before using this mo
 
 *TI\_TestRedeem \<redeem syntax>*
 
-&#x20;   Allows you to see what a redeem will do without the need of an actual channel point reward, you still need to
+Allows you to see what a redeem will do without the need of an actual channel point reward, you still need to at least be connected to Twitch. You don't have to be a Twitch affiliate.
 
-&#x20;   at least be connected to Twitch. You don't have to be a Twitch affiliate.
+
+
+*TI\_ResetRedeems*
+
+Clears the permanent redeem effects, like swaped keybinds, fake strokify, and randomised liquids.
+
+
+
+*TI\_RefreshRedeems*
+
+Updates your current redeems on your channel with the list in Redeems.txt.
+
+
 
 
 
@@ -36,15 +48,29 @@ Look at "Redeems.txt" in there you will see redeems laid out with keywords at th
 
 
 
+**amputate *\<soup>***
+
+    a random limb segment will be amputated, if one is already partly dismembered, it will be chosen instead. You have 4 seconds to prepare yourself
+
+        optional soup: add this if you want your amputated segment to be turned into soup
+
+
+
 **braindamage**
 
     causes a random brain damage effect to play
 
 
 
-**command \<command>**
+**command *\<command>***
 
     runs the specified command, it can still disable achievements
+
+
+
+**disfigure**
+
+    causes you to loose one of your 2 eyes or jaw
 
 
 
@@ -54,49 +80,57 @@ Look at "Redeems.txt" in there you will see redeems laid out with keywords at th
 
 
 
-**feed \<hunger> \<thirst>**
+**earthquake**
+
+    causes an earthquake to trigger, respects the rules of earthquakes
+
+
+
+**feed *\<hunger> \<thirst>***
 
     gives the respective values, can be negative
 
 
 
-**give \<item>**
+**give *\<item/random> \<category>***
 
-    gives the player the item
+    gives the player the item, or a random one if "random"
 
+        optional category: if random, you can add a category to make it be from a specific pool:
 
+            medical: medical items not including drugs
 
-**give random \<category>**
+            food: processed food specifically
 
-&#x20;   gives a random item, you can add a category to make it be from a specific pool:
+            water: drinkable containers, like Iced Tea
 
-        medical: medical items not including drugs
+            tool: cutting, hammering, digging, excludes all titanium
 
-        food: processed food specifically
+            drug: drugs
 
-        water: drinkable containers, like Iced Tea
+            container: item container, bags
 
-        tool: cutting, hammering, digging, excludes all titanium
+            utility: misc items, lock picking kit, light bulb
 
-        drug: drugs
-
-        container: item container, bags
-
-        utility: misc items, lock picking kit, light bulb
-
-        custom: items excluded from above, ranges from foliage and Geo-fruit to the titanium items
+            custom: items excluded from above, ranges from foliage and Geo-fruit to the titanium items
 
 
 
-**light \<level>**
+**heal**
 
-&#x20;   this is the ambient light setting as a reminder of it's values: none, enough, bright, or random, which swaps it off your current one
+    slightly heals you, same as crystals
 
 
 
-**opiate \<opiate> \<tolerance> \<antagonist>**
+**light *\<level/random>***
 
-&#x20;   adds to your opiate reception, you can use all 3 to tailor how you want it to act
+    this is the ambient light setting as a reminder of it's values: none, enough, bright, or random, which swaps it off your current one
+
+
+
+**opiate *\<opiate> \<tolerance> \<antagonist>***
+
+    adds to your opiate reception, you can use all 3 to tailor how you want it to act
 
         opiate: how much opiates are in your system, this being negative is not the same as antagonist
 
@@ -106,15 +140,15 @@ Look at "Redeems.txt" in there you will see redeems laid out with keywords at th
 
 
 
-**playmusic \<song>**
+**playmusic \<song/random>**
 
-&#x20;   plays the song, include the full name including file extension, or set to random for a random song
+    plays the song, include the full name including file extension, or set to random for a random song
 
 
 
-**randomise liquids \[values...]**
+**randomiseliquids \[values...]**
 
-&#x20;   randomises all liquids in the game, include all that you want to happen in values, will reset when you start a run
+    randomises all liquids in the game, include all that you want to happen in values, will reset when you start a run
 
         dangerous: include dangerous liquids
 
@@ -124,9 +158,9 @@ Look at "Redeems.txt" in there you will see redeems laid out with keywords at th
 
         ondrink: what it does on drink
 
-        onHealthUse: what it does when used on your body
+        onhealthuse: what it does when used on your body
 
-        healthUsable: if it can be used on your body
+        healthusable: if it can be used on your body
 
         injectable: if you are supposed to inject it for the effect
 
@@ -136,29 +170,57 @@ Look at "Redeems.txt" in there you will see redeems laid out with keywords at th
 
 
 
-**spawnelder \<fake>**
+**spawnelder *\<fake>***
 
-&#x20;   spawns a thornbackelder 100 units away from you in a random direction, just in range to horrify but can't see you
+    spawns a thornbackelder 100 units away from you in a random direction, just in range to horrify but can't see you yet
 
-&#x20;   yet, add fake to just horrify, it will also steal the title of the real redeem if you have it
+        optional fake: add fake to just horrify, it will also steal the title of the real redeem if you have it
+
+
+
+**spawnenemy *\[enemy(s)...]***
+
+    will spawn the enemy somewhere nearby, add multiple in a row to have it select one at random
+
+
+
+**strokify *\<fake>***
+
+    starts a stroke
+
+        optional fake: will instead all the expie's speech used the braindamaged filter for 5 minutes, copies title
 
 
 
 **swaphands**
 
-&#x20;   swap your current main hand, you won't get the message
+    swap your current main hand, you won't get the message
+
+
+
+**swapkeybinds *\<primary>***
+
+    swaps 2 of your keybinds (including modded) with each other, does not touch primary keys by default
+
+        optional primary: adds your movement keys, jump, attack, and interact to the pool of keys that can changed
 
 
 
 **teleport**
 
-&#x20;   teleports you, same as the crystal, it is not my fault if this disintegrates you
+    teleports you, same as the crystal, it is not my fault if this disintegrates you
 
 
 
 **trip**
 
-&#x20;   forces you into a ragdoll
+    forces you into a ragdoll
+
+
+
+**unchipped**
+
+    toggles unchipped mode
 
 
 

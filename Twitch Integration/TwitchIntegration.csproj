@@ -3,7 +3,7 @@
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>TwitchIntegration</AssemblyName>
     <Product>TwitchIntegration</Product>
-    <Version>0.2.2</Version>
+    <Version>0.3.0</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <RestoreAdditionalProjectSources>
@@ -47,6 +47,10 @@
 
     <Reference Include="UnityEngine.UI">
       <HintPath>$(GameAssembliesDir)/UnityEngine.UI.dll</HintPath>
+    </Reference>
+    
+    <Reference Include="Unity.RenderPipelines.Universal.Runtime">
+      <HintPath>$(GameAssembliesDir)\Unity.RenderPipelines.Universal.Runtime.dll</HintPath>
     </Reference>
 
     <Reference Include="Unity.TextMeshPro">

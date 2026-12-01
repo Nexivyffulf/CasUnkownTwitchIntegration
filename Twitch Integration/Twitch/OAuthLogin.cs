@@ -97,6 +97,7 @@ internal class OAuthLogin : IDisposable
 
 	private async Task<TwitchClient> Login(CancellationToken ctoken)
 	{
+		Application.runInBackground = true;
 		ServiceProvider services = GetDefaultServices().BuildServiceProvider();
 		TwitchAPI api = services.GetRequiredService<TwitchAPI>();
 		EventSubWebsocketClient eventSub = services.GetRequiredService<EventSubWebsocketClient>();
@@ -147,8 +148,6 @@ internal class OAuthLogin : IDisposable
 
 	private async Task<string> GetOAuthToken(TwitchAPI api, CancellationToken ctoken)
 	{
-		TwitchClient.RunningState = Application.runInBackground;
-		Application.runInBackground = true;
 		string url = api.Auth.GetAuthorizationCodeUrl("http://localhost:2296/", api.Settings.Scopes).Replace("response_type=code", "response_type=token");
 
 		//Set up server to receive result
