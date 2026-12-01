@@ -18,7 +18,7 @@ It is recommended to look below and set up your own redeems before using this mo
 
 
 
-###### Commands:
+###### **Commands:**
 
 
 
@@ -221,6 +221,11 @@ Look at "Redeems.txt" in there you will see redeems laid out with keywords at th
 **unchipped**
 
     toggles unchipped mode
+
+
+###### **Other mods can add their own redeems as well:**
+
+Some mods, like challenge mods, if they wish can add their own redeems. Any redeems they do add can be added to Redeems.txt safely. You can find a patching example in the github.
 
 
 

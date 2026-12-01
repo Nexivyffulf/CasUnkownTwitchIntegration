@@ -372,18 +372,21 @@ public class Integrations
 	public static int primarykeycluster;
 	public bool SwapKeyBinds(bool primary)
 	{
-		int firstkey = Random.Range(0, keyBindnames.Count - (primary ? 8 : 1));
-		if (primarykeycluster <= firstkey && primary)
+		int firstkey = Random.Range(0, keyBindnames.Count - (primary ? 1 : 8));
+		if (!primary && primarykeycluster <= firstkey)
 			firstkey += 7;
-		int secondkey = Random.Range(0, keyBindnames.Count - (primary ? 9 : 2));
-		if (primarykeycluster <= secondkey && primary)
+		int secondkey = Random.Range(0, keyBindnames.Count - (primary ? 2 : 9));
+		if (!primary && primarykeycluster <= secondkey)
 			secondkey += 7;
 		if (firstkey <= secondkey)
 			secondkey++;
-		if (originalKeyBinds.ContainsKey(keyBindnames[firstkey]))
+			
+		Plugin.Logger.LogInfo($"Swapping {keyBindnames[firstkey]} and {keyBindnames[secondkey]}!");
+		if (!originalKeyBinds.ContainsKey(keyBindnames[firstkey]))
 			originalKeyBinds.Add(keyBindnames[firstkey], KeyBinds.GetBind(keyBindnames[firstkey]));
-		if (originalKeyBinds.ContainsKey(keyBindnames[secondkey]))
+		if (!originalKeyBinds.ContainsKey(keyBindnames[secondkey]))
 			originalKeyBinds.Add(keyBindnames[secondkey], KeyBinds.GetBind(keyBindnames[secondkey]));
+			
 		KeyCode tempKeyCode = KeyBinds.GetBind(keyBindnames[firstkey]);
 		KeyBinds.CacheBind(new SettingKeybind { name = keyBindnames[firstkey], value = KeyBinds.GetBind(keyBindnames[secondkey]), apply = delegate { }, category = Setting.SettingCategory.Input });
 		KeyBinds.CacheBind(new SettingKeybind { name = keyBindnames[secondkey], value = tempKeyCode, apply = delegate { }, category = Setting.SettingCategory.Input });
@@ -482,7 +485,7 @@ public class Integrations
 		"spawnenemy",
 		"strokify",
 		"swaphands",
-		"swapKeybinds",
+		"swapkeybinds",
 		"teleport",
 		"trip",
 		"unchipped"

@@ -18,7 +18,7 @@ public class Plugin : BaseUnityPlugin
 {
 	public const string GUID = "Nexivyffulf.TwitchIntegration";
 	public const string MODNAME = "TwitchIntegration";
-	public const string VERSION = "0.3.0";
+	public const string VERSION = "0.3.1";
 	internal static new ManualLogSource Logger;
 	private readonly Harmony _harmony = new(GUID);
 	public static ConfigEntry<bool> AutomaticRedeemHandling;
