@@ -11,12 +11,18 @@ class Integration_Patcher
     }
     static MethodBase TargetMethod()    //The method you want to patch
     {
-        TwitchIntegration.Integrations.integrations.Redeems.Add("myredeemname");    //The name of your redeem only
+        TwitchIntegration.Integrations.integrations.Registry.Add(
+            new(
+			"myredeemId", new() {    //Used for indexing, make sure it is unique   
+				Id = "myredeemId",
+				Name = "mydefaultname",    //A default name for when it is added
+		 		Description = "mydefaultdescription",    //A default description for when it is added
+				CustomValues = []}));    //Extra Settings you want
         return AccessTools.Method(typeof(TwitchIntegration.Integrations), nameof(TwitchIntegration.Integrations.CustomRedeem));
     }
     static void Postfix(string[] redeem, ref bool __result) //When one is redeemed, its arguments will show up as list
     {
-        if(redeem[0] == "myredeemname") //Check if it is yours
+        if(redeem[0] == "myredeemId") //Check if it is yours
         {
             //Your redeem code goes here
             //...
