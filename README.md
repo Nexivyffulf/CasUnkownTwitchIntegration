@@ -6,7 +6,11 @@ Add it to "...BepInEx/plugins". Preferably in its own folder for organization.
 
 #### **Usage:**
 
-To enable, find the setting in the settings menu under gameplay. Pressing the button will open a webpage. There authorize "Grey Planet Live Feed". You will be asked to log into Twitch if you are not already. You need to be a twitch affiliate for this mod to work (and have custom redeems in the first place.)
+To open the menu for this mod, click the CU:Twitch Integration icon in the settings menu located in the top right. Here all of things for this mod can be found, including: connecting to twitch, updating the redeems on twitch, the current redeems, an empty space for editing redeems, and a file menu located next to save.
+
+
+
+To enable, press "Connect to Twitch" which will redirect you to a page where if you haven't already, will need to log into Twitch and authorize "Grey Planet Live Feed". Once connected, assuming you are a Twitch Affiliate, the redeems will show up on your Twitch channel. Pressing the button again will remove them and also disconnect you.
 
 
 
@@ -34,17 +38,13 @@ Clears the permanent redeem effects, like swaped keybinds, fake strokify, and ra
 
 
 
-*TI\_RefreshRedeems*
-
-Updates your current redeems on your channel with the list in Redeems.txt.
-
-
-
 
 
 ##### **Adding redemptions:**
 
-Look at "Redeems.txt" in there you will see redeems laid out with keywords at the end. They will work but you really should make your own. They follow the pattern (Title):(prompt):(cost):(delay):(redeem syntax). Prompt is the name for the description. The title and prompt can be anything you want as long as they don't contain ':'(and don't break Twitch's rules). Add it to the list here and on connect a matching one will appear on your channel, when you connect to Twitch. They will be removed when you either press the connect button again or close the game. You can configure them to disable instead if you want to add pictures and colours to them. Disabled redeems are hidden from your audience. Note you can only have 50 channel point rewards on your channel.
+Click the "Select a redeem" dropdown and choose the type of redeem you want. When added it will be populated with some default values. Some redeems have extra settings and will show up if they have them. To change files, click on the button next to "save" and it will bring up a file menu, remember that these text file names must be unique.
+
+If you are oh so inclined you can also manually edit the redeems text file.
 
 
 
@@ -92,11 +92,16 @@ Look at "Redeems.txt" in there you will see redeems laid out with keywords at th
 
 
 
-**give *\<item/random> \<category>***
+**give *\<item>***
 
-    gives the player the item, or a random one if "random"
+    gives the player the item
 
-        optional category: if random, you can add a category to make it be from a specific pool:
+
+**giverandom *\<category>***
+
+        category: select a category to make it be from a specific pool:
+
+            random: a random item with no wieghts
 
             medical: medical items not including drugs
 
@@ -113,7 +118,6 @@ Look at "Redeems.txt" in there you will see redeems laid out with keywords at th
             utility: misc items, lock picking kit, light bulb
 
             custom: items excluded from above, ranges from foliage and Geo-fruit to the titanium items
-
 
 
 **heal**

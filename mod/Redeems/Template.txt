@@ -1,0 +1,13 @@
+Feed me bread:yummers:200:0:#fa1ed2:give bread
+Give me fent pwetty pwease >w<:Thanks UwU:2000:0:#fa1ed2:give fentanyl
+A stick in these trying times:So useful.:100:0:#fa1ed2:give stick
+Give me a random item:Hope this helps.:500:0:#fa1ed2:giverandom 0
+Give thou a medical item:For upcoming explosion.:750:0:#fa1ed2:giverandom 1
+drugs:You'll inject it of course?:500:0:#fa1ed2:giverandom 5
+Wtf is a "custom"?:Give whatever a custom is:250:0:#fa1ed2:giverandom 8
+Brain Damamge my beloved:bonk!:500:0:#fa1ed2:braindamage
+Drain Batteries:Your powers are mine!:2000:30:#fa1ed2:drainbatteries
+Random Teleport:They say this can never end badly:2000:30:#fa1ed2:teleport
+Trip!:Trap!:1000:0:#fa1ed2:trip
+Spawn Thornbackelder:Something wicked this way comes...:5000:600:#fa1ed2:spawnelder false
+Fake Thornbackelder:Tehe!:200:0:#fa1ed2:spawnelder true
