@@ -3,7 +3,7 @@
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>TwitchIntegration</AssemblyName>
     <Product>TwitchIntegration</Product>
-    <Version>0.3.1</Version>
+    <Version>0.4.1</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
     <RestoreAdditionalProjectSources>
@@ -29,6 +29,7 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.2" />
+    <PackageReference Include="System.Collections.Immutable" Version="11.0.1" />
     <PackageReference Include="System.ValueTuple" Version="4.6.2" />
     <PackageReference Include="TwitchLib.Api" Version="3.11.0" />
     <PackageReference Include="TwitchLib.Client" Version="4.0.2" />
@@ -38,15 +39,15 @@
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
 
     <Reference Include="Assembly-CSharp">
-      <HintPath>$(GameAssembliesDir)/Assembly-CSharp.dll</HintPath>
+      <HintPath>$(GameAssembliesDir)\Assembly-CSharp.dll</HintPath>
     </Reference>
 
     <Reference Include="Unity.VisualScripting.core">
-      <HintPath>$(GameAssembliesDir)/Unity.VisualScripting.core.dll</HintPath>
+      <HintPath>$(GameAssembliesDir)\Unity.VisualScripting.core.dll</HintPath>
     </Reference>
 
     <Reference Include="UnityEngine.UI">
-      <HintPath>$(GameAssembliesDir)/UnityEngine.UI.dll</HintPath>
+      <HintPath>$(GameAssembliesDir)\UnityEngine.UI.dll</HintPath>
     </Reference>
     
     <Reference Include="Unity.RenderPipelines.Universal.Runtime">
@@ -54,7 +55,12 @@
     </Reference>
 
     <Reference Include="Unity.TextMeshPro">
-      <HintPath>$(GameAssembliesDir)/Unity.TextMeshPro.dll</HintPath>
+      <HintPath>$(GameAssembliesDir)\Unity.TextMeshPro.dll</HintPath>
+    </Reference>
+
+    <Reference Include="CUCoreLib">
+      <HintPath>$(CUCoreLibDllPath)</HintPath>
+      <Private>false</Private>
     </Reference>
 
     <Reference Include="CasualtiesMP">
@@ -62,6 +68,7 @@
       <Private>false</Private>
     </Reference>
 
+    <EmbeddedResource Include="Assets\*" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">

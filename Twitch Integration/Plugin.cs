@@ -1,42 +1,59 @@
 ﻿using System;
 using System.IO;
 using System.Collections;
+using System.Collections.Immutable;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
 using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Configuration;
 using HarmonyLib;
 using TwitchIntegration.Twitch;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace TwitchIntegration;
 
+[BepInDependency("CasualtiesMP")]
 [BepInPlugin(GUID, MODNAME, VERSION)]
 public class Plugin : BaseUnityPlugin
 {
 	public const string GUID = "Nexivyffulf.TwitchIntegration";
 	public const string MODNAME = "TwitchIntegration";
-	public const string VERSION = "0.3.1";
+	public const string VERSION = "0.4.1";
 	internal static new ManualLogSource Logger;
 	private readonly Harmony _harmony = new(GUID);
-	public static ConfigEntry<bool> AutomaticRedeemHandling;
-	public static ConfigEntry<bool> HideRedeemsOnQuit;
-	public static ConfigEntry<string> Pagepath;
-	public static ConfigEntry<string> Redeemspath;
-	public static ConfigEntry<string> OAuthToken;
+	internal static ConfigEntry<int> CurrentLang;
+	internal static ConfigEntry<bool> AutomaticRedeemHandling;
+	internal static ConfigEntry<bool> HideRedeemsOnQuit;
+	internal static ConfigEntry<int> CurrentRedeems;
+	internal static ConfigEntry<string> Redeemspath;
 
 	public static Plugin Instance { get; private set; } = null;
-	private TwitchClient Client;
-	private OAuthLogin _login;
-	public static bool leftconnected = false;   //Certainly a way
+	private static TwitchClient Client;
+	private static OAuthLogin _login;
+	public static bool IsConnected => Client?.Connected ?? false;
+	public static IntegrationMenu integrationMenu;
+	public static bool SaveOAuthToken = PlayerPrefs.HasKey($"{GUID}.OAuthToken");
+	public static readonly List<string> RedeemsFiles = [];
+	public static string[] Languages = ["English - Nexivyffluf", "Françias - Nexivyffluf"];
+	public static Dictionary<string, string> pseudonyms = [];
 	private static bool tryingToQuit = false;
+
+	private static List<Integrations.Integration> Redeems => Integrations.Redeems;   //For readablility
 	public void Awake()
 	{
 		Logger = base.Logger;
 		Instance = this;
 		Integrations.integrations = new();
+		integrationMenu = new();
+
+		CurrentLang = Config.Bind("Settings",
+			"Current Language:",
+			0,
+			"Index of the language currently active.");
 
 		AutomaticRedeemHandling = Config.Bind("Settings",
 			"Automatically Handle Redeems:",
@@ -44,50 +61,55 @@ public class Plugin : BaseUnityPlugin
 			"Will create and dispose of the redeems for you.");
 
 		HideRedeemsOnQuit = Config.Bind("Settings",
-			"Should redeems be hidden instaid of killed:",
+			"Should redeems be hidden instead of killed:",
 			false,
-			"Lets you keep modified reward settings, like colour, picture, max per person...");
+			"Lets you keep modified reward settings, like a picture, max per stream, max per person...");
 
-		Pagepath = Config.Bind("File paths",
-			"page.html",
-			"",
-			"The path to page.html to not waste time looking for it.");
+		CurrentRedeems = Config.Bind("Settings",
+			"Current Redeems file:",
+			0,
+			"Index of the redeems file you were last using, in alphabetical order.");
 
 		Redeemspath = Config.Bind("File paths",
-			"redeems.txt",
+			"Redeems",
 			"",
-			"The path to redeems.txt to not waste time looking for it.");
+			"The path to Redeems to not waste time looking for it on startup.");
 
-		OAuthToken = Config.Bind("DO NOT SHARE THIS AT ALL!",
-			"Generated OAuth key:",
-			"",
-			"This is a where a saved key would go if you pressed \"Store Login Info\" and is empty otherwise.");
-
-		if (!File.Exists(Pagepath.Value) || !File.Exists(Redeemspath.Value))
+		if (!Directory.Exists(Redeemspath.Value))
 		{
 			Logger.LogInfo("Finding Companion files.");
-			string[] files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "BepInEx"), "*", SearchOption.AllDirectories);
-			int found = 0;
-			foreach (string path in files)
-			{
-				if (path.Contains("page.html"))
-				{
-					Pagepath.Value = path.Remove(0, AppContext.BaseDirectory.Length + 1);
-					Logger.LogInfo("Found page.html!");
-					found++;
-				}
-				if (path.Contains("Redeems.txt"))
+			string[] directories = Directory.GetDirectories(Path.Combine(AppContext.BaseDirectory, "BepInEx"), "*", SearchOption.AllDirectories);
+			bool found = false;
+			foreach (string path in directories)
+				if (path.Contains("Redeems"))
 				{
 					Redeemspath.Value = path.Remove(0, AppContext.BaseDirectory.Length + 1);
-					Logger.LogInfo("Found Redeems.txt!");
-					found++;
-				}
-				if (found == 2)
+					Logger.LogInfo("Found Redeems!");
+					found = true;
 					break;
+				}
+			if (!found)
+			{
+				Logger.LogError("Missing Redeems Directory!");
+				Logger.LogInfo("Making a new one... -w-");
+				string[] files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "BepInEx"), "*.txt");
+				foreach (string path in files)
+					if (path.Contains("TwitchIntegration.dll"))
+					{
+						Directory.CreateDirectory(path);
+						Logger.LogInfo("Placed Redeems next to TwitchIntegration.dll!");
+						break;
+					}
 			}
-			if (found != 2)
-				Logger.LogError("Missing Companion files!");
 		}
+		foreach (string redeems in Directory.EnumerateFiles(Redeemspath.Value, "*.txt"))
+			RedeemsFiles.Add(Path.GetFileName(redeems).Remove(Path.GetFileName(redeems).Length - 4));
+
+		if (RedeemsFiles.Count <= CurrentRedeems.Value)
+			CurrentRedeems.Value = 0;
+
+		LoadRedeems(RedeemsFiles[CurrentRedeems.Value]);
+
 		StartCoroutine(LoadAllMusic());
 
 		Application.wantsToQuit += OnWantsToQuit;
@@ -117,6 +139,126 @@ public class Plugin : BaseUnityPlugin
 				Logger.LogError("Failed to load: " + file);
 		}
 	}
+	public static void LoadRedeems(string file)
+	{
+		Logger.LogInfo($"Loading {file}...");
+		file += ".txt";
+		Redeems.Clear();
+		if (!File.Exists(Path.Combine(Redeemspath.Value, file)))
+		{
+			Logger.LogError($"\"{file}\" does not exist.");
+			return;
+		}
+		string[] tpcdhr;
+		string[] redeem;
+
+		var comparer = Comparer<KeyValuePair<string, Integrations.Integration>>.Create((x, y) => StringComparer.Ordinal.Compare(x.Key, y.Key));
+
+		Integrations.Registry.Sort(comparer);   //Sorted for speed
+		foreach (string line in File.ReadLines(Path.Combine(Redeemspath.Value, file)))
+		{
+			try
+			{
+				tpcdhr = line.Split(':');
+				redeem = tpcdhr[5].Split(' ');
+
+				Redeems.Add(new(Integrations.Registry[Integrations.Registry.BinarySearch(new KeyValuePair<string, Integrations.Integration>(redeem[0], null!), comparer)].Value));
+				Redeems.Last().Name = tpcdhr[0];
+				Redeems.Last().Description = tpcdhr[1];
+				Redeems.Last().Cost = Convert.ToInt32(tpcdhr[2]);
+				Redeems.Last().Delay = Convert.ToInt32(tpcdhr[3]);
+				Redeems.Last().Colour = tpcdhr[4];
+				Logger.LogInfo(Redeems.Last().Name);
+				for (int i = 0; i < Redeems.Last().CustomValues.Length; i++)
+				{
+					switch (Redeems.Last().CustomValues[i])
+					{
+						case Integrations.Dropdown:
+							Redeems.Last().CustomValues[i].Value = (i < redeem.Length) ? Convert.ToInt32(redeem[i + 1]) : Redeems.Last().CustomValues[i].Value;
+							break;
+						case Integrations.Slider:
+							Redeems.Last().CustomValues[i].Value = (i < redeem.Length) ? Convert.ToSingle(redeem[i + 1]) : Redeems.Last().CustomValues[i].Value;
+							break;
+						case Integrations.Toggle:
+							Redeems.Last().CustomValues[i].Value = (i < redeem.Length) ? Convert.ToBoolean(redeem[i + 1]) : Redeems.Last().CustomValues[i].Value;
+							break;
+						case Integrations.InputField:
+							Redeems.Last().CustomValues[i].Value = (i < redeem.Length) ? redeem[i + 1] : Redeems.Last().CustomValues[i].Value;
+							break;
+					}
+				}
+			}
+			catch (Exception e)
+			{
+				Logger.LogError($"Redeem failed to load: {e.Message}");
+			}
+		}
+		Logger.LogInfo($"Finished Loading {file}!");
+	}
+	public static void SaveRedeems(string file)
+	{
+		file += ".txt";
+		Logger.LogInfo($"Saving current redeems to {file}...");
+
+		List<string> redeemstring = new List<string>(Redeems.Count);
+		foreach (var redeem in Redeems)
+		{
+			redeemstring.Add(string.Join(":",
+				redeem.Name,
+				redeem.Description,
+				redeem.Cost.ToString(),
+				redeem.Delay.ToString(),
+				redeem.Colour,
+				redeem.Id));
+			Logger.LogInfo(redeemstring.Last());
+			foreach (var custom in redeem.CustomValues)
+				switch (custom)
+				{
+					case Integrations.Dropdown:
+						redeemstring[redeemstring.Count - 1] += " " + custom.Value;
+						break;
+					case Integrations.Slider:
+						redeemstring[redeemstring.Count - 1] += " " + custom.Value;
+						break;
+					case Integrations.Toggle:
+						redeemstring[redeemstring.Count - 1] += " " + custom.Value;
+						break;
+					case Integrations.InputField:
+						redeemstring[redeemstring.Count - 1] += " " + custom.Value;
+						break;
+				}
+		}
+		File.WriteAllLines(Path.Combine(Redeemspath.Value, file), redeemstring);
+		Logger.LogInfo($"Redeems have been saved!");
+	}
+	public static string NameCheck(List<string> names, string name)
+	{
+		int duplicate = 1;
+		while (names.Contains(name))
+		{
+			if (name.EndsWith($"({duplicate})"))
+				name.Remove(name.Length - 3);
+			duplicate++;
+			name += $"({duplicate})";
+		}
+		return name;
+	}
+	public static void LoadLanguage(int lang = -1)
+	{
+		Logger.LogInfo("Adding localization...");
+		if (lang < 0)
+			lang = 0;
+		CurrentLang.Value = lang;
+
+		Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("TwitchIntegration.Assets." + Languages[lang] + ".json");
+		TILanguage language = JsonSerializer.Deserialize<TILanguage>(stream);
+
+		pseudonyms = language.Pseudonyms;
+		foreach(KeyValuePair<string, string> pair in language.Menu)
+			Locale.currentLang.other[pair.Key] = pair.Value;
+
+		Logger.LogInfo("Localization added!");
+	}
 	public void Connect()
 	{
 		if (Client != null)
@@ -129,19 +271,18 @@ public class Plugin : BaseUnityPlugin
 			_login = new OAuthLogin();
 
 			_login.Success += client =>
-		   {
-			   Logger.LogInfo("Successfully logged into Twitch!");
-			   Client = client;
-			   _login = null;
+			{
+				Logger.LogInfo("Successfully logged into Twitch!");
+				Client = client;
+				_login = null;
 
-			   if ((Settings.settings.Find(s => s.name == "stay_logged_in") as SettingBool).value)
-				   OAuthToken.Value = client.Api.Settings.AccessToken;
-		   };
+				if (SaveOAuthToken)
+					PlayerPrefs.SetString($"{GUID}.OAuthToken", client.Api.Settings.AccessToken);
+			};
 			_login.Failure += () =>
 			{
 				Logger.LogError("Failed to log into Twitch!");
-				Settings.settings.Find(s => s.name == "connect_to_twitch").SetValue(false); //Disable again
-				SettingsMenu.instance.SelectTab(2); //Top ten ways to make a button update
+				integrationMenu.Connect.SetIsOnWithoutNotify(false);
 				_login = null;
 			};
 		}
@@ -175,10 +316,10 @@ public class Plugin : BaseUnityPlugin
 		Logger.LogInfo("Cleaning up.");
 		tryingToQuit = true;
 		if (Client.Connected)
-        {
-            Application.wantsToQuit -= OnWantsToQuit;
-            return true;
-        }
+		{
+			Application.wantsToQuit -= OnWantsToQuit;
+			return true;
+		}
 		Disconnect();
 		return false;
 	}
@@ -187,127 +328,12 @@ public class Plugin : BaseUnityPlugin
 		if (AutomaticRedeemHandling.Value && Client.Connected)
 			await Client.KILLRedeems();   //RAAAHHH
 		Client = null;
-		if(tryingToQuit == true)
+		if (tryingToQuit == true)
 			Application.Quit();
 	}
 	public void Update()    //Go my updates
 	{
 		_login?.Update();
 		Client?.Update();
-	}
-}
-
-[HarmonyPatch(typeof(Settings), nameof(Settings.DefaultSettings))]
-class Settings_DefaultSettings_Patcher
-{
-	static List<Setting> Postfix(List<Setting> list)
-	{
-		Plugin.Logger.LogInfo("Adding Settings...");
-		list.Insert(0, new SettingBool
-		{
-			name = "connect_to_twitch",
-			value = false,
-			apply = delegate
-			{
-				if (!Plugin.leftconnected)  //Sets to false on game opening so it won't trigger
-				{
-					(Settings.settings.Find(s => s.name == "connect_to_twitch") as SettingBool).SetValue(false);    //Unpacked private function grrr
-					Plugin.leftconnected = true;
-
-					return;
-				}
-				if ((Settings.settings.Find(s => s.name == "connect_to_twitch") as SettingBool).value)
-					Plugin.Instance.Connect();   //Start connection process
-				else
-					Plugin.Instance.Disconnect();   //Wow amazing behavior
-
-			},
-			category = Setting.SettingCategory.Game
-		});
-		list.Insert(1, new SettingBool
-		{
-			name = "stay_logged_in",
-			value = false,
-			apply = delegate
-			{
-				if (!(Settings.settings.Find(s => s.name == "stay_logged_in") as SettingBool).value)
-					Plugin.OAuthToken.Value = "";
-			},
-			category = Setting.SettingCategory.Game
-		});
-		Plugin.Logger.LogInfo("Settings Added!");
-		return list;
-	}
-}
-
-[HarmonyPatch(typeof(Settings), nameof(Settings.LoadSettings))]
-class Settings_LoadSettings_Patcher
-{
-	static void Postfix()   //To catch any mod keybinds as well
-	{
-		Integrations.keyBindnames = [];
-		foreach (Setting setting in Settings.settings)
-			if (setting is SettingKeybind)
-				Integrations.keyBindnames.Add(setting.name);
-	}
-}
-
-[HarmonyPatch(typeof(Locale), nameof(Locale.LoadLanguage))]
-class Locale_LoadLanguage_Patcher
-{
-	[HarmonyPriority(500)]  //Other mods may be unaware of add being able to force exit all postfixes
-	static void Postfix()
-	{
-		Plugin.Logger.LogInfo("Adding localization...");
-		if (!Locale.currentLang.other.ContainsKey("gamesetconnect_to_twitch"))    //You can write to these first for localization
-			Locale.currentLang.other.Add("gamesetconnect_to_twitch", "Connect to Twitch");
-		if (!Locale.currentLang.other.ContainsKey("gamesetconnect_to_twitchdsc"))
-			Locale.currentLang.other.Add("gamesetconnect_to_twitchdsc", "Activates the mod and will open a page to ask you do authorise \"Grey Planet Live Feed\" and/or fetch the key if you already have.");
-		if (!Locale.currentLang.other.ContainsKey("gamesetstay_logged_in"))
-			Locale.currentLang.other.Add("gamesetstay_logged_in", "Stay logged in");
-		if (!Locale.currentLang.other.ContainsKey("gamesetstay_logged_indsc"))
-			Locale.currentLang.other.Add("gamesetstay_logged_indsc", "Saves the OAuth key, so connecting to Twitch does not need to open an external page.");
-		Plugin.Logger.LogInfo("Localization added!");
-	}
-}
-
-[HarmonyPatch(typeof(ConsoleScript), nameof(ConsoleScript.RegisterAllCommands))]
-class ConsoleScript_RegisterAllCommands_Patcher
-{
-	static void Postfix()
-	{
-		Plugin.Logger.LogInfo("Adding console commands.");
-
-		ConsoleScript.Commands.Add(new Command("TI_TestRedeem", "Test a redeem via command.", delegate (string[] args)
-		{
-			Plugin.Logger.LogInfo(Plugin.Instance.TestingHook(string.Join(" ", args.Skip(1))));
-		}, null, ("redeem", "redeem syntax")));
-		ConsoleScript.Commands.Add(new Command("TI_ResetRedeems", "Clear out permanent effects.", delegate (string[] args)
-		{
-			Plugin.Instance.Revert();
-		}, null));
-		ConsoleScript.Commands.Add(new Command("TI_RefreshRedeems", "Update the redeems on Twitch", delegate (string[] args)
-		{
-			Plugin.Instance.Refresh();
-		}, null));
-	}
-}
-
-[HarmonyPatch(typeof(PreRunScript), nameof(PreRunScript.StartRun))]
-[HarmonyPatch(typeof(PreRunScript), nameof(PreRunScript.StartTutorial))]
-class PreRunScript_Startthing_Patcher	//Clean up redeems
-{
-	static void Prefix()
-	{
-		Plugin.Instance.Revert();
-	}
-}
-
-[HarmonyPatch(typeof(Talker), nameof(Talker.brainDamaged), MethodType.Getter)]
-class Talker_brainDamaged_Patcher
-{
-	static void Postfix(ref bool __result)
-	{
-		__result = __result || Integrations.integrations.Stutter;
 	}
 }

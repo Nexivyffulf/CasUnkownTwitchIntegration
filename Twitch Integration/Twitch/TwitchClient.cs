@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using TwitchLib.Api;
 using TwitchLib.Api.Core.Enums;
@@ -15,7 +14,7 @@ using System.Linq;
 
 namespace TwitchIntegration.Twitch;
 
-public class TwitchClient : IDisposable
+internal class TwitchClient : IDisposable
 {
 	public static bool RunningState = Application.runInBackground;
 	public bool Connected = false;
@@ -30,8 +29,8 @@ public class TwitchClient : IDisposable
 		public string Title = title;
 	}
 	public ConcurrentQueue<Redemption> RedemptionQueue = [];
-	private static Dictionary<string, string> Redemptions;
-	private Dictionary<string, string> RedeemTitleIds;
+	private static readonly Dictionary<string, string> Redemptions = [];
+	private static readonly Dictionary<string, string> RedeemTitleIds = [];
 	private string SpawnElderTitle = "Spawn Thornback Elder";  //Fake titles
 	private string StrokifyTitle = "Give Stroke";
 
@@ -88,82 +87,80 @@ public class TwitchClient : IDisposable
 				{
 					bool fulfilled = false;
 					string[] redeem = redemption.Title[0] == ':' ? redemption.Title.Substring(1).ToLower().Split(' ') : Redemptions[redemption.Title.ToLower()].Split(' ');
-					switch (Integrations.integrations.Redeems.IndexOf(redeem[0]))
+					switch (redeem[0])
 					{
-						case -1:
-							break;
-						case 0:
+						case "amputate":
 							fulfilled = Integrations.integrations.Amputate(redeem.Length == 2);
 							break;
-						case 1:
+						case "braindamage":
 							fulfilled = Integrations.integrations.BrainDamage();
 							break;
-						case 2:
+						case "command":
 							if (redeem.Length > 1)
 								fulfilled = Integrations.integrations.Command(string.Join(" ", redeem.Skip(1)));
 							break;
-						case 3:
+						case "disfigure":
 							fulfilled = Integrations.integrations.Disfigure();
 							break;
-						case 4:
+						case "drainbatteries":
 							fulfilled = Integrations.integrations.DrainBatteries();
 							break;
-						case 5:
+						case "earthquake":
 							fulfilled = Integrations.integrations.Earthquake();
 							break;
-						case 6:
+						case "feed":
 							if (redeem.Length == 3)
 								fulfilled = Integrations.integrations.Feed(Convert.ToInt32(redeem[1]), Convert.ToInt32(redeem[2]));
 							break;
-						case 7:
+						case "give":
 							if (redeem.Length == 2)
-								if (redeem[1] == "random")
-									fulfilled = Integrations.integrations.GiveRandomItem(redeem.Length < 3 ? "uwu" : redeem[2]);
-								else
-									fulfilled = Integrations.integrations.GiveItem(redeem[1]);
+								fulfilled = Integrations.integrations.Give(redeem[1]);
 							break;
-						case 8:
+						case "giverandom":
+							fulfilled = Integrations.integrations.GiveRandom(redeem.Length < 2 ? 0 : Convert.ToInt32(redeem[2]));
+							break;
+						case "heal":
 							fulfilled = Integrations.integrations.Heal();
 							break;
-						case 9:
+						case "light":
 							fulfilled = Integrations.integrations.Light(redeem[1]);
 							break;
-						case 10:
+						case "opiate":
 							if (redeem.Length == 4)
 								fulfilled = Integrations.integrations.Opiate(Convert.ToInt32(redeem[1]), Convert.ToInt32(redeem[2]), Convert.ToInt32(redeem[3]));
 							break;
-						case 11:
+						case "playmusic":
 							if (redeem.Length == 1)
 								fulfilled = Integrations.integrations.PlayMusic();
 							else
 								fulfilled = Integrations.integrations.PlayMusic(redeem[1]);
 							break;
-						case 12:
-							fulfilled = Integrations.integrations.RandomiseLiquids(string.Concat(redeem.Skip(1)));
+						case "randomiseliquids":
+							fulfilled = Integrations.integrations.RandomiseLiquids([.. redeem.Skip(1).Select(bool.Parse)]);
 							break;
-						case 13:
+						case "spawnelder":
 							fulfilled = Integrations.integrations.SpawnElder(redeem.Length == 2);
 							break;
-						case 14:
-							if(redeem.Length > 1)
-								fulfilled = Integrations.integrations.SpawnEnemy([.. redeem.Skip(1)]);
+						case "spawnnearby":
+							if (redeem.Length > 1)
+								fulfilled = Integrations.integrations.SpawnNearby([.. redeem.Skip(1)]);
 							break;
-						case 15:
+						case "strokify":
 							fulfilled = Integrations.integrations.Strokify(redeem.Length == 2);
 							break;
-						case 16:
+						case "swaphands":
 							fulfilled = Integrations.integrations.Swaphands();
 							break;
-						case 17:
+						case "swapkeybinds":
 							fulfilled = Integrations.integrations.SwapKeyBinds(redeem.Length == 2);
 							break;
-						case 18:
+						case "teleport":
 							fulfilled = Integrations.integrations.Teleport();
 							break;
-						case 19:
+						case "trip":
 							fulfilled = Integrations.integrations.Trip();
 							break;
-						case 20:
+						case "unchipped":
 							fulfilled = Integrations.integrations.Unchipped();
 							break;
 						default:
@@ -191,52 +188,46 @@ public class TwitchClient : IDisposable
 		try
 		{
 			Plugin.Logger.LogInfo("Adding Redeems to channel...");
-			StreamReader sr = new(Plugin.Redeemspath.Value);
-
-			string line = sr.ReadLine();    //This will just be the cool title
-			string[] tpcdhr;
-			Redemptions = [];
+			Integrations.Integration integration;
+			Redemptions.Clear();
 			CreateCustomRewardsRequest requestnew;
 			UpdateCustomRewardRequest requestupdate;
 			var RewardsList = await Api.Helix.ChannelPoints.GetCustomRewardAsync(ChannelId);
-			RedeemTitleIds = [];
+			RedeemTitleIds.Clear();
 			foreach (var reward in RewardsList.Data)
 				RedeemTitleIds.Add(reward.Title, reward.Id);
 
-			line = sr.ReadLine();   //First redeem
-			while (line != null)
+			for (int i = 0; i > Integrations.Redeems.Count; i++)
 			{
-				tpcdhr = line.Split(':');
+				integration = Integrations.Redeems[i];
 				if (Plugin.AutomaticRedeemHandling.Value && Connected)
 				{
-					if (tpcdhr[5] == "spawnelder")
-						SpawnElderTitle = tpcdhr[0];  //Save name of real spawnelder
-					if (tpcdhr[5] == "strokify")
-						StrokifyTitle = tpcdhr[0];  //Save name of real strokify
-					if (RedeemTitleIds.ContainsKey(tpcdhr[0]))   //If they already exist, just enable
+					if (integration.Id == "spawnelder")
+						SpawnElderTitle = integration.Name;  //Save name of real spawnelder
+					if (integration.Id == "strokify")
+						StrokifyTitle = integration.Name;  //Save name of real strokify
+					if (RedeemTitleIds.ContainsKey(integration.Name))   //If they already exist, just enable
 					{
 						requestupdate = new() { IsEnabled = true };
-						await Api.Helix.ChannelPoints.UpdateCustomRewardAsync(ChannelId, RedeemTitleIds[tpcdhr[0]], requestupdate);
+						await Api.Helix.ChannelPoints.UpdateCustomRewardAsync(ChannelId, RedeemTitleIds[integration.Name], requestupdate);
 					}
 					else
 					{
 						requestnew = new()
 						{
-							Title = tpcdhr[0],
-							Prompt = tpcdhr[1],
-							Cost = Convert.ToInt32(tpcdhr[2]),
-							IsGlobalCooldownEnabled = Convert.ToInt32(tpcdhr[3]) > 0,
-							GlobalCooldownSeconds = Convert.ToInt32(tpcdhr[3]) > 0 ? Convert.ToInt32(tpcdhr[3]) : null,
-							BackgroundColor = tpcdhr[4],
+							Title = integration.Name,
+							Prompt = integration.Description,
+							Cost = integration.Cost,
+							IsGlobalCooldownEnabled = integration.Delay > 0,
+							GlobalCooldownSeconds = integration.Delay > 0 ? integration.Delay : null,
+							BackgroundColor = integration.Colour,
 							IsEnabled = true
 						};
 						await Api.Helix.ChannelPoints.CreateCustomRewardsAsync(ChannelId, requestnew);
 					}
 				}
-				Redemptions.Add(tpcdhr[0].ToLower(), tpcdhr[5]);
-				line = sr.ReadLine();
+				Redemptions.Add(integration.Name.ToLower(), integration.Id);
 			}
-			sr.Close();
 			Plugin.Logger.LogInfo("Redeems added!");
 		}
 		catch (Exception e)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -21,15 +22,14 @@ namespace TwitchIntegration.Twitch;
 
 internal class OAuthLogin : IDisposable
 {
+	private const string client_id = "75gfw2e3ayd75tuuvmlm7vuuac0ug4";	//it is a good thing I don't have to hide this
 	private readonly CancellationTokenSource ctokensource;
-
 	private HttpListener server;
-
 	private Task<TwitchClient> loginTask;
 
 	private static readonly List<AuthScopes> authScopes =
-    [
-        AuthScopes.Channel_Read_Redemptions,
+	[
+		AuthScopes.Channel_Read_Redemptions,
 		AuthScopes.Channel_Manage_Redemptions
 	];
 
@@ -87,9 +87,9 @@ internal class OAuthLogin : IDisposable
 						.AddProvider(new BepInExLoggerProvider());
 				})
 			.AddSingleton<IApiSettings>(new ApiSettings()
-				{
-					Scopes = authScopes
-				})
+			{
+				Scopes = authScopes
+			})
 			.AddSingleton<WebSocketClient>()
 			.AddSingleton<TwitchAPI>()
 			.AddTwitchLibEventSubWebsockets();
@@ -101,13 +101,13 @@ internal class OAuthLogin : IDisposable
 		ServiceProvider services = GetDefaultServices().BuildServiceProvider();
 		TwitchAPI api = services.GetRequiredService<TwitchAPI>();
 		EventSubWebsocketClient eventSub = services.GetRequiredService<EventSubWebsocketClient>();
-		api.Settings.ClientId = Secrets.client_id;  //Grey Planet Live Feed's ID btw not yours.
+		api.Settings.ClientId = client_id;  //Grey Planet Live Feed's ID btw not yours.
 
 		ValidateAccessTokenResponse validation = null;
 
-		if (Plugin.OAuthToken.Value != "")
+		if (Plugin.SaveOAuthToken)
 		{
-			api.Settings.AccessToken = Plugin.OAuthToken.Value;
+			api.Settings.AccessToken = PlayerPrefs.GetString($"{Plugin.GUID}.OAuthToken");
 			Plugin.Logger.LogInfo("Trying saved login info...");
 			validation = await api.Auth.ValidateAccessTokenAsync();
 
@@ -161,7 +161,7 @@ internal class OAuthLogin : IDisposable
 			string accessToken = null;
 
 			Application.OpenURL(url);
-			byte[] response = File.ReadAllBytes(Plugin.Pagepath.Value);
+			byte[] response = LoadPage();
 			while (accessToken == null)
 			{
 				ctoken.ThrowIfCancellationRequested();
@@ -229,6 +229,15 @@ internal class OAuthLogin : IDisposable
 		{
 			server.Close();
 		}
+	}
+
+	private byte[] LoadPage()
+	{
+		var assembly = Assembly.GetExecutingAssembly();
+		var stream = assembly.GetManifestResourceStream("TwitchIntegration.Assets.page.html");
+		var memoryStream = new MemoryStream();
+		stream.CopyTo(memoryStream);
+		return memoryStream.ToArray();
 	}
 
 	public void Dispose()

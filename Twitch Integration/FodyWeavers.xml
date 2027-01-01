@@ -16,6 +16,7 @@
       microsoft.extensions.options
       microsoft.extensions.primitives
       system.buffers
+      System.Collections.Immutable
       system.diagnostics.diagnosticsource
       system.io.pipelines
       system.memory
