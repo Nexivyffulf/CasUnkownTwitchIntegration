@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using CUCoreLib.Helpers;
 using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace TwitchIntegration;
@@ -23,15 +24,17 @@ public sealed class IntegrationMenu
 
 	public void Open()
 	{
-		if (IsOpen) return;
+		if (IsOpen) screen.Close();
 		screen = CUCoreUI.Open(CUCoreUI.LoadEmbedded("IntegrationMenu.cclui.json"), this);
 		SettingsMenu.instance.gameObject.SetActive(false);
 		Connect.isOn = Plugin.IsConnected;
 		Savekey.isOn = Plugin.SaveOAuthToken;
 
+		Language.SetValueWithoutNotify(Plugin.CurrentLang.Value);
+
 		NewRedeem.ClearOptions();
-		NewRedeem.options.Add(new TMP_Dropdown.OptionData("Select a Redeem"));
-		NewRedeem.AddOptions(Integrations.Registry.Select(redeems => redeems.Key).ToList());
+		NewRedeem.options.Add(new TMP_Dropdown.OptionData(Plugin.pseudonyms["select"]));
+		NewRedeem.AddOptions(Integrations.Registry.Select(redeems => Plugin.pseudonyms[redeems.Key]).ToList());
 		NewRedeem.RefreshShownValue();
 
 		RefreshRedeems();
@@ -41,14 +44,13 @@ public sealed class IntegrationMenu
 		Select.AddOptions(Plugin.RedeemsFiles);
 		Select.SetValueWithoutNotify(Plugin.CurrentRedeems.Value);
 	}
-
 	public void Close()
 	{
 		SettingsMenu.instance.gameObject.SetActive(true);
 		screen?.Close();
 	}
 
-	private Toggle Connect => screen.Get<Toggle>("connect");
+	internal Toggle Connect => screen.Get<Toggle>("connect");
 	private Toggle Savekey => screen.Get<Toggle>("savekey");
 	private TMP_Dropdown NewRedeem => screen.Get<TMP_Dropdown>("newRedeem");
 	private ScrollRect SettingsScroll => screen.Get<ScrollRect>("settingsScroll");
@@ -60,6 +62,8 @@ public sealed class IntegrationMenu
 	private TMP_InputField Colour => screen.Get<TMP_InputField>("colour");
 	private TMP_InputField Rename => screen.Get<TMP_InputField>("rename");
 	private TMP_Dropdown Select => screen.Get<TMP_Dropdown>("select");
+	private Image LangDimmer => screen.Get<Image>("langDimmer");
+	private TMP_Dropdown Language => screen.Get<TMP_Dropdown>("language");
 
 	private void RefreshRedeems()
 	{
@@ -68,7 +72,7 @@ public sealed class IntegrationMenu
 		foreach (var redeem in Integrations.Redeems)
 		{
 			var item = screen.Spawn("redeem");
-			item.SetText("redeem", redeem.Name + "  <size=75%><alpha=#50>" + redeem.Id);
+			item.SetText("redeem", redeem.Name + "  <size=75%><alpha=#50>" + Plugin.pseudonyms[redeem.Id]);
 		}
 		Plugin.Logger.LogInfo("Redeems refreshed!");
 	}
@@ -76,6 +80,8 @@ public sealed class IntegrationMenu
 	// connect
 	private void OnConnect(bool isOn)
 	{
+		if (!Plugin.SaveOAuthToken)
+			PlayerPrefs.DeleteKey($"{Plugin.GUID}.OAuthToken");
 		if (isOn)
 			Plugin.Instance.Connect();
 		else
@@ -102,7 +108,7 @@ public sealed class IntegrationMenu
 		Integrations.Redeems.Add(Integrations.Registry[index - 1].Value);
 		Integrations.Redeems.Last().Name = name;
 		var item = screen.Spawn("redeem");
-		item.SetText("redeem", Integrations.Registry[index - 1].Value.Name + "  <size=75%><alpha=#50>" + Integrations.Registry[index - 1].Value.Id);
+		item.SetText("redeem", Integrations.Registry[index - 1].Value.Name + "  <size=75%><alpha=#50>" + Plugin.pseudonyms[Integrations.Registry[index - 1].Value.Id]);
 	}
 
 	// redeem
@@ -254,6 +260,7 @@ public sealed class IntegrationMenu
 		Select.options[Plugin.CurrentRedeems.Value] = new TMP_Dropdown.OptionData(text);
 		Plugin.RedeemsFiles[Plugin.CurrentRedeems.Value] = text;
 		RedeemFileText.text = text;
+		Select.RefreshShownValue();
 	}
 	// select
 	private void OnSelect(int index)
@@ -307,5 +314,12 @@ public sealed class IntegrationMenu
 		Plugin.LoadRedeems(Plugin.RedeemsFiles[Plugin.CurrentRedeems.Value]);
 
 		RefreshRedeems();
+	}
+	// language
+	private void OnLanguage(int index)
+	{
+		Plugin.LoadLanguage(index);
+		Open();
+		LangDimmer.gameObject.SetActive(true);
 	}
 }

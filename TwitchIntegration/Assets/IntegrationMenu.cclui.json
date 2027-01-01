@@ -36,15 +36,28 @@
               "anchorMin": [0, 1],
               "anchorMax": [0, 1],
               "pivot": [0, 1],
-              "pos": [10, -10],
-              "size": [350, 50],
+              "pos": [25, -16],
+              "size": [330, 40],
               "raycast": false,
               "text": "Twitch Integration",
-              "fontSize": 24,
+              "localeKey": "TI_twitchintegration",
+              "fontSize": 25,
               "align": "Left",
               "autoSize": true,
+              "maxFontSize": 25,
+              "wrap": false
+            },
+            {
+              "id": "button",
+              "type": "button",
+              "anchorMin": [0, 1],
+              "anchorMax": [0, 1],
+              "pivot": [0, 1],
+              "pos": [365, -16],
+              "size": [50, 40],
+              "sprite": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADIAAAAoCAYAAAC8cqlMAAABqElEQVRYR+2VW3LDIAxF68XE+18PXow790MeoepKgB9DOj5faZCQDqB02fd9//kHLK/IZFQ3sizLZO3F6Kl4RWbgvZERnvp1v3VGtMS2bcfnq/h8PsfnR0Qgsa7rUfQqHpsRKXT1TQuPifRSNdYgT0XupKWxUsrx7lviqcjtA2ma6zlDmwuoiBd8luiUsRYheezH4lERXdCKZGR5p0Sq5IZ4EDXE1uR7dhtgWEQnClkOYM0C9vSiHOG0CE7JK87ImrIyug67DTAkYje3xSMyEaD3A5kEOCWiY7zvPHrjQBYLukUkxJ5S6620iOgaLXuCYRFvPVoTohjdjPdsgZcHhkUiWC6IRNC0YG9bYLPSJaKDcWKWnpNj66MMidj5EFrmZCoR1iTIGs3WRxm6EW9NyGL0ui5uYflCmJuJyNB5z0rIYrSIHmJLNm+yj8xqFZ+JXIEWidCSnpTdR7V+v0hVLBHRMCmQiliywkHqH9ivXgv2Oco+VMS+PU9EJ3v/VxijEhFUxF6Z/Rvo5u9orodmEWGm5jWpCHuTs5GKfAuVSCmlfkdfyisyG7/p4BJaiTeMaQAAABBkZUJHMEFCMzJFOUM5OEEzNTFFOV7jRV4AAAAASUVORK5CYIIA",
               "wrap": false,
-              "textPadding": [15, 0, 0, 0]
+              "action": "show:langDimmer"
             },
             {
               "id": "back",
@@ -53,10 +66,11 @@
               "anchorMin": [0, 1],
               "anchorMax": [0, 1],
               "pivot": [0, 1],
-              "pos": [362, -15],
-              "size": [175, 37.3],
+              "pos": [425, -16],
+              "size": [125, 40],
               "sprite": "uiBlockNano",
-              "text": "Back",
+              "text": "B",
+              "localeKey": "TI_back",
               "autoSize": true,
               "wrap": false,
               "onClick": "Close"
@@ -68,16 +82,21 @@
               "anchorMin": [0, 1],
               "anchorMax": [0, 1],
               "pivot": [0, 1],
-              "pos": [25, -60],
-              "size": [512, 50],
+              "pos": [25, -66],
+              "size": [525, 50],
               "sprite": "uiBlockNano",
               "color": "#5E5E5EFF",
-              "text": "Connect to Twitch",
+              "text": "C",
+              "localeKey": "TI_connect",
               "align": "Left",
               "autoSize": true,
               "wrap": false,
               "textPadding": [10, 50, 0, 0],
               "onValueChanged": "OnConnect",
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              },
               "expose": true
             },
             {
@@ -87,16 +106,21 @@
               "anchorMin": [0, 1],
               "anchorMax": [0, 1],
               "pivot": [0, 1],
-              "pos": [25, -120],
-              "size": [512, 50],
+              "pos": [25, -126],
+              "size": [525, 50],
               "sprite": "uiBlockNano",
               "color": "#5E5E5EFF",
-              "text": "Stay logged in",
+              "text": "S",
+              "localeKey": "TI_storekey",
               "align": "Left",
               "autoSize": true,
               "wrap": false,
               "textPadding": [10, 50, 0, 0],
               "onValueChanged": "OnStayLoggedIn",
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              },
               "expose": true
             },
             {
@@ -106,16 +130,21 @@
               "anchorMin": [0, 1],
               "anchorMax": [0, 1],
               "pivot": [0, 1],
-              "pos": [25, -180],
-              "size": [512, 50],
+              "pos": [25, -186],
+              "size": [525, 50],
               "sprite": "uiBlockNano",
               "color": "#5E5E5EFF",
-              "text": "Update Redeems on Twitch",
+              "text": "U",
+              "localeKey": "TI_update",
               "align": "Left",
               "autoSize": true,
               "wrap": false,
               "textPadding": [10, 0, 0, 0],
-              "onClick": "OnUpdateRedeems"
+              "onClick": "OnUpdateRedeems",
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              }
             },
             {
               "id": "addtext",
@@ -124,13 +153,14 @@
               "anchorMin": [0, 0],
               "anchorMax": [0, 0],
               "pivot": [0, 0],
-              "pos": [5, 505],
-              "size": [175, 45],
+              "pos": [15, 504],
+              "size": [160, 40],
               "raycast": false,
-              "text": "Add Redeem",
+              "text": "A",
+              "localeKey": "TI_add",
               "autoSize": true,
               "wrap": false,
-              "textPadding": [5, 5, 0, 0]
+              "textPadding": [0, 5, 0, 0]
             },
             {
               "id": "newRedeem",
@@ -139,10 +169,10 @@
               "anchorMin": [0, 0],
               "anchorMax": [0, 0],
               "pivot": [0, 0],
-              "pos": [177, 505],
-              "size": [360, 45],
+              "pos": [175, 504],
+              "size": [375, 40],
               "sprite": "uiBlockNano",
-              "localeKey": "TISelectRedeem",
+              "localeKey": "TI_add",
               "align": "Left",
               "autoSize": true,
               "wrap": false,
@@ -151,6 +181,10 @@
               "itemHeight": 45,
               "listHeight": 540,
               "itemColor": "#676767FF",
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              },
               "expose": true
             },
             {
@@ -161,7 +195,7 @@
               "anchorMax": [0, 0],
               "pivot": [0, 0],
               "pos": [15, 60],
-              "size": [522, 440],
+              "size": [535, 437],
               "sprite": "uiBlock",
               "viewportPadding": [5, 17, 5, 6],
               "layout": {
@@ -189,7 +223,7 @@
                   "pivot": [0.5, 1],
                   "size": [0, 48],
                   "sprite": "uiBlockNano",
-                  "text": "redeem",
+                  "text": "r",
                   "fontSize": 18,
                   "autoSize": true,
                   "maxFontSize": 18,
@@ -224,18 +258,23 @@
               "anchorMax": [0, 0],
               "pivot": [0, 0],
               "pos": [15, 13],
-              "size": [427, 40],
+              "size": [403, 40],
               "sprite": "uiBlockNano",
-              "text": "new redeems.txt",
+              "text": "n",
+              "localeKey": "TI_file",
               "fontSize": 18,
               "align": "Left",
               "autoSize": true,
               "maxFontSize": 18,
               "wrap": false,
               "overflow": "truncate",
-              "textPadding": [12, 0, 0, 0],
+              "textPadding": [12, 5, 0, 0],
               "action": "toggle:fileDimmer",
-              "iconSize": [30, 30]
+              "iconSize": [30, 30],
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              }
             },
             {
               "id": "save",
@@ -244,13 +283,16 @@
               "anchorMin": [0, 0],
               "anchorMax": [0, 0],
               "pivot": [0, 0],
-              "pos": [462, 13],
-              "size": [75, 40],
+              "pos": [425, 13],
+              "size": [125, 40],
               "sprite": "uiBlockNano",
-              "text": "Save",
+              "text": "S",
+              "localeKey": "TI_save",
               "fontSize": 18,
               "autoSize": true,
               "maxFontSize": 18,
+              "wrap": false,
+              "textPadding": [5, 5, 0, 0],
               "onClick": "OnSave",
               "iconSize": [30, 30]
             },
@@ -258,6 +300,7 @@
               "id": "settingsScroll",
               "type": "scroll",
               "name": "SettingsScroll",
+              "active": false,
               "anchorMin": [1, 0.5],
               "anchorMax": [1, 0.5],
               "pivot": [1, 0.5],
@@ -297,7 +340,10 @@
                       "pivot": [0, 0.5],
                       "size": [150, 50],
                       "raycast": false,
-                      "text": "Name"
+                      "text": "N",
+                      "localeKey": "TI_name",
+                      "autoSize": true,
+                      "wrap": false
                     },
                     {
                       "id": "name",
@@ -308,11 +354,16 @@
                       "pivot": [1, 0.5],
                       "size": [525, 48],
                       "sprite": "uiBlockNano",
+                      "localeKey": "TI_name",
                       "align": "Left",
                       "textPadding": [10, 10, 6, 6],
                       "onSubmit": "OnInputName",
                       "placeholder": "Name shown on Twitch (must be unique)",
                       "contentType": "alphanumeric",
+                      "tooltip": {
+                        "title": "a",
+                        "desc": "b"
+                      },
                       "expose": true
                     }
                   ]
@@ -325,7 +376,8 @@
                   "anchorMax": [1, 0.5],
                   "size": [0, 25],
                   "raycast": false,
-                  "text": "Description",
+                  "text": "D",
+                  "localeKey": "TI_description",
                   "autoSize": true,
                   "wrap": false
                 },
@@ -337,6 +389,7 @@
                   "anchorMax": [1, 0.5],
                   "size": [0, 80],
                   "sprite": "uiBlockNano",
+                  "localeKey": "TI_desctription",
                   "fontSize": 16,
                   "align": "TopLeft",
                   "autoSize": true,
@@ -345,6 +398,10 @@
                   "onSubmit": "OnInputDescrcription",
                   "placeholder": "(optional) Desctription/prompt shown on Twitch",
                   "contentType": "alphanumeric",
+                  "tooltip": {
+                    "title": "a",
+                    "desc": "b"
+                  },
                   "expose": true
                 },
                 {
@@ -373,9 +430,10 @@
                       "id": "costText",
                       "type": "text",
                       "name": "CostText",
-                      "size": [80, 50],
+                      "size": [100, 50],
                       "raycast": false,
-                      "text": "Cost",
+                      "text": "C",
+                      "localeKey": "TI_cost",
                       "fontSize": 18,
                       "autoSize": true,
                       "maxFontSize": 18,
@@ -385,23 +443,31 @@
                       "id": "cost",
                       "type": "input",
                       "name": "Cost",
-                      "size": [145, 48],
+                      "size": [125, 48],
                       "sprite": "uiBlockNano",
+                      "localeKey": "TI_cost",
+                      "fontSize": 18,
                       "align": "Left",
+                      "maxFontSize": 18,
                       "wrap": false,
                       "textPadding": [10, 10, 6, 6],
                       "onSubmit": "OnInputPoints",
                       "placeholder": "Points",
                       "contentType": "integer",
+                      "tooltip": {
+                        "title": "a",
+                        "desc": "b"
+                      },
                       "expose": true
                     },
                     {
                       "id": "delayText",
                       "type": "text",
                       "name": "DelayText",
-                      "size": [80, 50],
+                      "size": [100, 50],
                       "raycast": false,
-                      "text": "Delay",
+                      "text": "D",
+                      "localeKey": "TI_delay",
                       "fontSize": 18,
                       "autoSize": true,
                       "maxFontSize": 18,
@@ -411,23 +477,31 @@
                       "id": "delay",
                       "type": "input",
                       "name": "Delay",
-                      "size": [145, 48],
+                      "size": [125, 48],
                       "sprite": "uiBlockNano",
+                      "localeKey": "TI_delay",
+                      "fontSize": 18,
                       "align": "Left",
+                      "maxFontSize": 18,
                       "wrap": false,
                       "textPadding": [10, 10, 6, 6],
                       "onSubmit": "OnInputDelay",
                       "placeholder": "Seconds",
                       "contentType": "integer",
+                      "tooltip": {
+                        "title": "a",
+                        "desc": "b"
+                      },
                       "expose": true
                     },
                     {
                       "id": "colourText",
                       "type": "text",
                       "name": "ColourText",
-                      "size": [80, 50],
+                      "size": [100, 50],
                       "raycast": false,
-                      "text": "Colour",
+                      "text": "C",
+                      "localeKey": "TI_colour",
                       "fontSize": 18,
                       "autoSize": true,
                       "maxFontSize": 18,
@@ -437,13 +511,20 @@
                       "id": "colour",
                       "type": "input",
                       "name": "Colour",
-                      "size": [145, 48],
+                      "size": [125, 48],
                       "sprite": "uiBlockNano",
+                      "localeKey": "TI_colour",
+                      "fontSize": 18,
                       "align": "Left",
+                      "maxFontSize": 18,
                       "wrap": false,
                       "textPadding": [10, 10, 6, 6],
                       "onSubmit": "OnInputColour",
                       "placeholder": "#AABBCC",
+                      "tooltip": {
+                        "title": "a",
+                        "desc": "b"
+                      },
                       "expose": true
                     }
                   ]
@@ -468,10 +549,14 @@
                       "anchorMin": [0, 0],
                       "anchorMax": [1, 1],
                       "size": [0, 0],
-                      "raycast": false,
-                      "text": "Additional Options",
+                      "text": "A",
+                      "localeKey": "TI_additional",
                       "autoSize": true,
-                      "wrap": false
+                      "wrap": false,
+                      "tooltip": {
+                        "title": "a",
+                        "desc": "b"
+                      }
                     }
                   ]
                 },
@@ -507,8 +592,9 @@
                       "pivot": [0, 0.5],
                       "size": [225, 50],
                       "raycast": false,
-                      "text": "dropdown",
+                      "text": "d",
                       "align": "Left",
+                      "autoSize": true,
                       "wrap": false,
                       "textPadding": [10, 10, 0, 0],
                       "expose": true
@@ -563,8 +649,9 @@
                       "pivot": [0, 0.5],
                       "size": [150, 50],
                       "raycast": false,
-                      "text": "slider",
+                      "text": "s",
                       "align": "Left",
+                      "autoSize": true,
                       "wrap": false,
                       "textPadding": [10, 0, 0, 0],
                       "expose": true
@@ -579,7 +666,8 @@
                       "pos": [-450, 0],
                       "size": [75, 50],
                       "raycast": false,
-                      "text": "value",
+                      "text": "v",
+                      "autoSize": true,
                       "wrap": false
                     },
                     {
@@ -602,7 +690,7 @@
                   "size": [0, 52.9],
                   "sprite": "uiBlockNano",
                   "color": "#5E5E5EFF",
-                  "text": "toggle",
+                  "text": "t",
                   "align": "Left",
                   "autoSize": true,
                   "wrap": false,
@@ -645,8 +733,9 @@
                       "pivot": [0, 0.5],
                       "size": [175, 50],
                       "raycast": false,
-                      "text": "textfield",
+                      "text": "t",
                       "align": "Left",
+                      "autoSize": true,
                       "wrap": false,
                       "textPadding": [10, 0, 0, 0],
                       "expose": true
@@ -677,43 +766,53 @@
     },
     {
       "id": "fileDimmer",
-      "type": "image",
+      "type": "panel",
       "name": "FileDimmer",
       "active": false,
       "size": [1300, 800],
-      "sprite": "uiBlockSmall",
+      "sprite": "uiBlock",
       "color": "#000000AE",
       "children": [
         {
           "id": "filePanel",
           "type": "panel",
           "name": "FilePanel",
-          "size": [600, 338],
+          "size": [700, 325],
           "sprite": "uiBlock",
+          "raycast": false,
           "children": [
             {
               "id": "renameText",
               "type": "text",
               "name": "RenameText",
               "pivot": [0, 0.5],
-              "pos": [-260, 105],
-              "size": [120, 50],
+              "pos": [-310, 100],
+              "size": [220, 50],
               "raycast": false,
-              "text": "Rename",
-              "align": "Left"
+              "text": "R",
+              "localeKey": "TI_rename",
+              "align": "Left",
+              "autoSize": true,
+              "wrap": false,
+              "textPadding": [0, 15, 0, 0]
             },
             {
               "id": "rename",
               "type": "input",
               "name": "Rename",
               "pivot": [1, 0.5],
-              "pos": [260, 105],
+              "pos": [310, 100],
               "size": [400, 48],
               "sprite": "uiBlockNano",
+              "localeKey": "TI_rename",
               "align": "Left",
               "textPadding": [10, 10, 6, 6],
               "onSubmit": "OnRenameSubmit",
               "placeholder": "Type here...",
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              },
               "expose": true
             },
             {
@@ -721,24 +820,34 @@
               "type": "text",
               "name": "SelectText",
               "pivot": [0, 0.5],
-              "pos": [-260, 35],
-              "size": [120, 50],
+              "pos": [-310, 30],
+              "size": [220, 50],
               "raycast": false,
-              "text": "Select",
-              "align": "Left"
+              "text": "S",
+              "localeKey": "TI_select",
+              "align": "Left",
+              "autoSize": true,
+              "wrap": false,
+              "textPadding": [0, 15, 0, 0]
             },
             {
               "id": "select",
               "type": "dropdown",
               "name": "Select",
               "pivot": [1, 0.5],
-              "pos": [260, 35],
+              "pos": [310, 30],
               "size": [400, 48],
               "sprite": "uiBlockNano",
+              "localeKey": "TI_select",
               "align": "Left",
               "autoSize": true,
+              "wrap": false,
               "textPadding": [6.6, 31.9, 6, 7],
               "onValueChanged": "OnSelect",
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              },
               "expose": true
             },
             {
@@ -746,24 +855,36 @@
               "type": "button",
               "name": "New",
               "pivot": [0, 0.5],
-              "pos": [-260, -35],
+              "pos": [-310, -40],
               "size": [212.7, 48],
               "sprite": "uiBlockNano",
-              "text": "New ",
+              "text": "N",
+              "localeKey": "TI_new",
               "autoSize": true,
-              "onClick": "OnNew"
+              "wrap": false,
+              "onClick": "OnNew",
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              }
             },
             {
               "id": "delete",
               "type": "button",
               "name": "Delete",
               "pivot": [1, 0.5],
-              "pos": [260, -35],
+              "pos": [310, -40],
               "size": [212.7, 48],
               "sprite": "uiBlockNano",
-              "text": "Delete",
+              "text": "D",
+              "localeKey": "TI_delete",
               "autoSize": true,
-              "onClick": "OnDelete"
+              "wrap": false,
+              "onClick": "OnDelete",
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              }
             },
             {
               "id": "fileBack",
@@ -775,9 +896,90 @@
               "pos": [-40, 40],
               "size": [150, 35],
               "sprite": "uiBlockNano",
-              "text": "Back",
+              "text": "B",
+              "localeKey": "TI_back",
               "autoSize": true,
               "action": "hide:fileDimmer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "langDimmer",
+      "type": "panel",
+      "name": "LangDimmer",
+      "active": false,
+      "size": [1300, 800],
+      "sprite": "uiBlock",
+      "color": "#000000AE",
+      "expose": true,
+      "children": [
+        {
+          "id": "langPanel",
+          "type": "panel",
+          "name": "LangPanel",
+          "pos": [0, 200],
+          "size": [600, 200],
+          "sprite": "uiBlock",
+          "raycast": false,
+          "children": [
+            {
+              "id": "languageText",
+              "type": "text",
+              "name": "LanguageText",
+              "anchorMin": [0, 1],
+              "anchorMax": [0, 1],
+              "pivot": [0, 1],
+              "pos": [40, -40],
+              "size": [140, 50],
+              "raycast": false,
+              "text": "Language",
+              "localeKey": "TI_language",
+              "align": "Left",
+              "autoSize": true,
+              "wrap": false
+            },
+            {
+              "id": "language",
+              "type": "dropdown",
+              "name": "Language",
+              "anchorMin": [1, 1],
+              "anchorMax": [1, 1],
+              "pivot": [1, 1],
+              "pos": [-40, -40],
+              "size": [375, 50],
+              "sprite": "uiBlockNano",
+              "localeKey": "TI_language",
+              "align": "Left",
+              "autoSize": true,
+              "wrap": false,
+              "textPadding": [6.6, 31.9, 6, 7],
+              "onValueChanged": "OnLanguage",
+              "options": [
+                "English - Nexivyffulf",
+                "Français - Nexivyffulf"
+              ],
+              "tooltip": {
+                "title": "a",
+                "desc": "b"
+              },
+              "expose": true
+            },
+            {
+              "id": "langBack",
+              "type": "button",
+              "name": "LangBack",
+              "anchorMin": [1, 0],
+              "anchorMax": [1, 0],
+              "pivot": [1, 0],
+              "pos": [-40, 40],
+              "size": [150, 35],
+              "sprite": "uiBlockNano",
+              "text": "B",
+              "localeKey": "TI_back",
+              "autoSize": true,
+              "action": "hide:langDimmer"
             }
           ]
         }

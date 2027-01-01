@@ -1,7 +1,11 @@
 ﻿using System;
 using System.IO;
 using System.Collections;
+using System.Collections.Immutable;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
 using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Configuration;
@@ -9,8 +13,6 @@ using HarmonyLib;
 using TwitchIntegration.Twitch;
 using UnityEngine;
 using UnityEngine.Networking;
-using System.Linq;
-using System.Collections.Immutable;
 
 namespace TwitchIntegration;
 
@@ -20,22 +22,24 @@ public class Plugin : BaseUnityPlugin
 {
 	public const string GUID = "Nexivyffulf.TwitchIntegration";
 	public const string MODNAME = "TwitchIntegration";
-	public const string VERSION = "0.4.0";
+	public const string VERSION = "0.4.1";
 	internal static new ManualLogSource Logger;
 	private readonly Harmony _harmony = new(GUID);
-	public static ConfigEntry<bool> AutomaticRedeemHandling;
-	public static ConfigEntry<bool> HideRedeemsOnQuit;
-	public static ConfigEntry<int> CurrentRedeems;
-	public static ConfigEntry<string> Redeemspath;
-	public static ConfigEntry<string> OAuthToken;
+	internal static ConfigEntry<int> CurrentLang;
+	internal static ConfigEntry<bool> AutomaticRedeemHandling;
+	internal static ConfigEntry<bool> HideRedeemsOnQuit;
+	internal static ConfigEntry<int> CurrentRedeems;
+	internal static ConfigEntry<string> Redeemspath;
 
 	public static Plugin Instance { get; private set; } = null;
 	private static TwitchClient Client;
 	private static OAuthLogin _login;
 	public static bool IsConnected => Client?.Connected ?? false;
 	public static IntegrationMenu integrationMenu;
-	public static bool SaveOAuthToken;
+	public static bool SaveOAuthToken = PlayerPrefs.HasKey($"{GUID}.OAuthToken");
 	public static readonly List<string> RedeemsFiles = [];
+	public static string[] Languages = ["English - Nexivyffluf", "Françias - Nexivyffluf"];
+	public static Dictionary<string, string> pseudonyms = [];
 	private static bool tryingToQuit = false;
 
 	private static List<Integrations.Integration> Redeems => Integrations.Redeems;   //For readablility
@@ -45,6 +49,11 @@ public class Plugin : BaseUnityPlugin
 		Instance = this;
 		Integrations.integrations = new();
 		integrationMenu = new();
+
+		CurrentLang = Config.Bind("Settings",
+			"Current Language:",
+			0,
+			"Index of the language currently active.");
 
 		AutomaticRedeemHandling = Config.Bind("Settings",
 			"Automatically Handle Redeems:",
@@ -66,12 +75,6 @@ public class Plugin : BaseUnityPlugin
 			"",
 			"The path to Redeems to not waste time looking for it on startup.");
 
-		OAuthToken = Config.Bind("DO NOT SHARE THIS AT ALL!",
-			"Generated OAuth key:",
-			"",
-			"This is a where a saved key would go if you pressed \"Store Login Info\" and is empty otherwise.");
-
-		SaveOAuthToken = OAuthToken.Value != null;
 		if (!Directory.Exists(Redeemspath.Value))
 		{
 			Logger.LogInfo("Finding Companion files.");
@@ -240,6 +243,22 @@ public class Plugin : BaseUnityPlugin
 		}
 		return name;
 	}
+	public static void LoadLanguage(int lang = -1)
+	{
+		Logger.LogInfo("Adding localization...");
+		if (lang < 0)
+			lang = 0;
+		CurrentLang.Value = lang;
+
+		Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("TwitchIntegration.Assets." + Languages[lang] + ".json");
+		TILanguage language = JsonSerializer.Deserialize<TILanguage>(stream);
+
+		pseudonyms = language.Pseudonyms;
+		foreach(KeyValuePair<string, string> pair in language.Menu)
+			Locale.currentLang.other[pair.Key] = pair.Value;
+
+		Logger.LogInfo("Localization added!");
+	}
 	public void Connect()
 	{
 		if (Client != null)
@@ -252,19 +271,18 @@ public class Plugin : BaseUnityPlugin
 			_login = new OAuthLogin();
 
 			_login.Success += client =>
-		   {
-			   Logger.LogInfo("Successfully logged into Twitch!");
-			   Client = client;
-			   _login = null;
+			{
+				Logger.LogInfo("Successfully logged into Twitch!");
+				Client = client;
+				_login = null;
 
-			   if ((Settings.settings.Find(s => s.name == "stay_logged_in") as SettingBool).value)
-				   OAuthToken.Value = client.Api.Settings.AccessToken;
-		   };
+				if (SaveOAuthToken)
+					PlayerPrefs.SetString($"{GUID}.OAuthToken", client.Api.Settings.AccessToken);
+			};
 			_login.Failure += () =>
 			{
 				Logger.LogError("Failed to log into Twitch!");
-				Settings.settings.Find(s => s.name == "connect_to_twitch").SetValue(false); //Disable again
-				SettingsMenu.instance.SelectTab(2); //Top ten ways to make a button update
+				integrationMenu.Connect.SetIsOnWithoutNotify(false);
 				_login = null;
 			};
 		}
@@ -317,10 +335,5 @@ public class Plugin : BaseUnityPlugin
 	{
 		_login?.Update();
 		Client?.Update();
-	}
-
-	internal static string NameCheck(object value, string name)
-	{
-		throw new NotImplementedException();
 	}
 }

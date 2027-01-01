@@ -48,8 +48,7 @@ class Locale_LoadLanguage_Patcher
 	[HarmonyPriority(500)]  //Other mods may be unaware of add being able to force exit all postfixes
 	static void Postfix()
 	{
-		Plugin.Logger.LogInfo("Adding localization...");
-		Plugin.Logger.LogInfo("Localization added!");
+		Plugin.LoadLanguage();
 	}
 }
 
@@ -73,7 +72,7 @@ class ConsoleScript_RegisterAllCommands_Patcher
 
 [HarmonyPatch(typeof(PreRunScript), nameof(PreRunScript.StartRun))]
 [HarmonyPatch(typeof(PreRunScript), nameof(PreRunScript.StartTutorial))]
-class PreRunScript_Startthing_Patcher   //Clean up redeems
+class PreRunScript_Start_Patcher   //Clean up redeems
 {
 	static void Prefix()
 	{

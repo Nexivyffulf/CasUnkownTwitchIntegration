@@ -22,10 +22,9 @@ namespace TwitchIntegration.Twitch;
 
 internal class OAuthLogin : IDisposable
 {
+	private const string client_id = "75gfw2e3ayd75tuuvmlm7vuuac0ug4";	//it is a good thing I don't have to hide this
 	private readonly CancellationTokenSource ctokensource;
-
 	private HttpListener server;
-
 	private Task<TwitchClient> loginTask;
 
 	private static readonly List<AuthScopes> authScopes =
@@ -102,13 +101,13 @@ internal class OAuthLogin : IDisposable
 		ServiceProvider services = GetDefaultServices().BuildServiceProvider();
 		TwitchAPI api = services.GetRequiredService<TwitchAPI>();
 		EventSubWebsocketClient eventSub = services.GetRequiredService<EventSubWebsocketClient>();
-		api.Settings.ClientId = Secrets.client_id;  //Grey Planet Live Feed's ID btw not yours.
+		api.Settings.ClientId = client_id;  //Grey Planet Live Feed's ID btw not yours.
 
 		ValidateAccessTokenResponse validation = null;
 
-		if (Plugin.OAuthToken.Value != "")
+		if (Plugin.SaveOAuthToken)
 		{
-			api.Settings.AccessToken = Plugin.OAuthToken.Value;
+			api.Settings.AccessToken = PlayerPrefs.GetString($"{Plugin.GUID}.OAuthToken");
 			Plugin.Logger.LogInfo("Trying saved login info...");
 			validation = await api.Auth.ValidateAccessTokenAsync();
 
@@ -235,7 +234,7 @@ internal class OAuthLogin : IDisposable
 	private byte[] LoadPage()
 	{
 		var assembly = Assembly.GetExecutingAssembly();
-		var stream = assembly.GetManifestResourceStream("Assets/TwitchIntegration.page.html");
+		var stream = assembly.GetManifestResourceStream("TwitchIntegration.Assets.page.html");
 		var memoryStream = new MemoryStream();
 		stream.CopyTo(memoryStream);
 		return memoryStream.ToArray();
